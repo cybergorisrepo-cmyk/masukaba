@@ -31,6 +31,42 @@ fn friendly_error(detail: &str) {
         .show();
 }
 
+/// Primary monitor work area (taskbar excluded) in logical points.
+#[cfg(windows)]
+fn work_area() -> Option<(f32, f32, f32, f32)> {
+    #[repr(C)]
+    struct Rect {
+        l: i32,
+        t: i32,
+        r: i32,
+        b: i32,
+    }
+    #[link(name = "user32")]
+    extern "system" {
+        fn SystemParametersInfoW(action: u32, p1: u32, p2: *mut Rect, ini: u32) -> i32;
+        fn GetDpiForSystem() -> u32;
+    }
+    let mut r = Rect { l: 0, t: 0, r: 0, b: 0 };
+    // SPI_GETWORKAREA = 0x30. The manifest makes us DPI aware, so this is in pixels.
+    let ok = unsafe { SystemParametersInfoW(0x30, 0, &mut r, 0) };
+    if ok == 0 || r.r <= r.l || r.b <= r.t {
+        return None;
+    }
+    let dpi = unsafe { GetDpiForSystem() };
+    let s = if dpi >= 96 { dpi as f32 / 96.0 } else { 1.0 };
+    Some((
+        r.l as f32 / s,
+        r.t as f32 / s,
+        (r.r - r.l) as f32 / s,
+        (r.b - r.t) as f32 / s,
+    ))
+}
+
+#[cfg(not(windows))]
+fn work_area() -> Option<(f32, f32, f32, f32)> {
+    None
+}
+
 fn main() {
     storage::init_logging();
     log::info!("Masukaba {} starting", env!("CARGO_PKG_VERSION"));
@@ -58,17 +94,37 @@ fn main() {
                 rgba: i.into_raw(),
             })
         });
+    // Fit the window to the screen so the title bar (with its close button)
+    // is never pushed off the top on small or high-scaling laptop screens.
+    let (want_w, want_h) = (1180.0_f32, 780.0_f32);
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Masukaba")
         .with_app_id("KoolHippo.Masukaba")
-        .with_inner_size([1180.0, 780.0])
-        .with_min_inner_size([920.0, 620.0]);
+        .with_decorations(true)
+        .with_resizable(true)
+        .with_min_inner_size([720.0, 520.0]);
+    let mut centered = true;
+    match work_area() {
+        Some((x, y, w, h)) if w < want_w + 40.0 || h < want_h + 60.0 => {
+            // Small screen: open maximized, inside the work area.
+            let iw = (w - 16.0).max(640.0);
+            let ih = (h - 48.0).max(480.0);
+            viewport = viewport
+                .with_inner_size([iw, ih])
+                .with_min_inner_size([iw.min(720.0), ih.min(520.0)])
+                .with_position([x + 8.0, y + 8.0])
+                .with_maximized(true);
+            centered = false;
+            log::info!("small work area {w}x{h}: opening maximized");
+        }
+        _ => viewport = viewport.with_inner_size([want_w, want_h]),
+    }
     if let Some(icon) = icon {
         viewport = viewport.with_icon(icon);
     }
     let options = eframe::NativeOptions {
         viewport,
-        centered: true,
+        centered,
         renderer: eframe::Renderer::Glow,
         persist_window: false,
         ..Default::default()
