@@ -342,7 +342,7 @@ impl App {
                                         Ok(p) => {
                                             ui.label(
                                                 RichText::new(format!(
-                                                    "✔ {} · {}",
+                                                    "{} · {}",
                                                     l(kind_label(p.kind())),
                                                     p.summary()
                                                         .chars()
