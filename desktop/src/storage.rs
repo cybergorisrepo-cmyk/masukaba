@@ -1,5 +1,6 @@
 //! Where Masukaba keeps its things: %APPDATA%\KoolHippo\Masukaba on Windows
-//! (~/.local/share/KoolHippo/Masukaba elsewhere). Saved codes are one JSON file,
+//! (~/Library/Application Support/KoolHippo/Masukaba on Mac,
+//! ~/.local/share/KoolHippo/Masukaba on Linux). Saved codes are one JSON file,
 //! written atomically with a backup so a crash or power cut can't eat it.
 
 use crate::i18n::Lang;
@@ -8,6 +9,13 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 pub fn data_dir() -> PathBuf {
+    #[cfg(target_os = "macos")]
+    if let Some(h) = std::env::var_os("HOME") {
+        return PathBuf::from(h)
+            .join("Library/Application Support")
+            .join("KoolHippo")
+            .join("Masukaba");
+    }
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("XDG_DATA_HOME").map(PathBuf::from))

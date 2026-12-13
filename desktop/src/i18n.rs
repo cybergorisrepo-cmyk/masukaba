@@ -60,7 +60,16 @@ fn windows_ui_lang() -> Option<Lang> {
         _ => None,
     }
 }
-#[cfg(not(windows))]
+/// Mac apps opened from Finder get no LANG, so ask the system for the user's language.
+#[cfg(target_os = "macos")]
+fn windows_ui_lang() -> Option<Lang> {
+    let out = std::process::Command::new("defaults")
+        .args(["read", "-g", "AppleLocale"])
+        .output()
+        .ok()?;
+    Lang::from_code(&String::from_utf8_lossy(&out.stdout).to_lowercase())
+}
+#[cfg(not(any(windows, target_os = "macos")))]
 fn windows_ui_lang() -> Option<Lang> {
     None
 }
