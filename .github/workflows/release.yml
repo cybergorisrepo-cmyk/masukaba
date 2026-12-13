@@ -1,0 +1,85 @@
+# Builds the ready-to-run downloads and attaches them to a GitHub Release.
+# Runs when a release is published on GitHub (Releases > Draft a new release >
+# tag v0.2.0 > Publish), or by hand from the Actions tab (files appear as build artifacts).
+# Files keep the same names every release, so the download page's
+# ".../releases/latest/download/<file>" links always point at the newest one.
+name: Release downloads
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --release --workspace
+      - run: cargo build --release -p masukaba-desktop
+      - run: Copy-Item target/release/Masukaba.exe Masukaba-Windows.exe
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: Masukaba-Windows.exe }
+
+  linux:
+    runs-on: ubuntu-22.04 # older base = the AppImage runs on more Linux versions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libfuse2
+      - run: cargo build --release -p masukaba-desktop
+      - name: AppImage
+        run: |
+          curl -sSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          packaging/linux/build-appimage.sh ./appimagetool
+          cp target/Masukaba-Linux.AppImage .
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: Masukaba-Linux.AppImage }
+
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
+      - name: Build for Apple Silicon and Intel
+        run: |
+          cargo build --release -p masukaba-desktop --target aarch64-apple-darwin
+          cargo build --release -p masukaba-desktop --target x86_64-apple-darwin
+      - name: App bundle and disk image
+        run: |
+          VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          APP=dist/Masukaba.app
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          lipo -create -output "$APP/Contents/MacOS/Masukaba" \
+            target/aarch64-apple-darwin/release/Masukaba target/x86_64-apple-darwin/release/Masukaba
+          sed "s/VERSION/$VERSION/g" packaging/macos/Info.plist > "$APP/Contents/Info.plist"
+          cp packaging/macos/Masukaba.icns "$APP/Contents/Resources/Masukaba.icns"
+          # Ad-hoc signature: no Apple Developer ID yet, but Apple Silicon needs a signature to run.
+          codesign --force --deep -s - "$APP"
+          ln -s /Applications dist/Applications
+          hdiutil create -volname Masukaba -srcfolder dist -ov -format UDZO Masukaba-Mac.dmg
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: Masukaba-Mac.dmg }
+
+  publish:
+    needs: [windows, linux, mac]
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.release.tag_name }}
+          files: out/*
+          body_path: packaging/RELEASE_NOTES.md

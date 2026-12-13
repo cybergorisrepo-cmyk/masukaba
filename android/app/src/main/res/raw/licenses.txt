@@ -1,0 +1,17 @@
+Masukaba
+Copyright 2026 KoolHippo LLC
+Licensed under the Apache License, Version 2.0.
+Source: https://github.com/cybergorisrepo-cmyk/masukaba
+
+QR Code is a registered trademark of DENSO WAVE INCORPORATED.
+KoolHippo, Masukaba and the hippo icon are trademarks of KoolHippo LLC and are not covered by the code license.
+
+This app includes:
+
+ZXing core 3.5.4 - Apache License 2.0 - Copyright ZXing authors
+AndroidX (Core, Activity, Compose, Lifecycle, Print, SplashScreen) - Apache License 2.0 - Copyright The Android Open Source Project
+Jetpack Compose / Material 3 - Apache License 2.0 - Copyright The Android Open Source Project
+Kotlin standard library and kotlinx.serialization - Apache License 2.0 - Copyright JetBrains s.r.o. and Kotlin contributors
+Kotlin coroutines - Apache License 2.0 - Copyright JetBrains s.r.o.
+
+Full Apache License 2.0 text: https://www.apache.org/licenses/LICENSE-2.0
