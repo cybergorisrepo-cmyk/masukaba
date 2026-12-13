@@ -41,6 +41,25 @@ fn filled(k: Kind) -> Payload {
         Kind::Text => Payload::Text {
             text: "Thank you for visiting! ありがとう 🦛".into(),
         },
+        Kind::Event => Payload::Event {
+            title: "Grand opening, free cake".into(),
+            location: "1 Main St, Mobile, AL".into(),
+            start_date: "2026-12-20".into(),
+            start_time: "7:30 pm".into(),
+            end_date: "".into(),
+            end_time: "".into(),
+            note: "Bring a friend 🦛".into(),
+        },
+        Kind::Location => Payload::Location {
+            address: "1 Main St, Mobile, AL 36602".into(),
+            lat: "".into(),
+            lng: "".into(),
+        },
+        Kind::Payment => Payload::Payment {
+            app: PayApp::CashApp,
+            handle: "$HippoCafe".into(),
+            amount: "12.50".into(),
+        },
     }
 }
 
@@ -95,7 +114,7 @@ fn all_kinds_all_styles_scan() {
             }
         }
     }
-    assert_eq!(n, 8 * 3 * 2 * 2 * 3);
+    assert_eq!(n, Kind::ALL.len() * 3 * 2 * 2 * 3);
     assert!(bad.is_empty(), "{} failed:\n{}", bad.len(), bad.join("\n"));
 }
 
@@ -135,4 +154,61 @@ fn design_json_roundtrip_with_logo() {
     let j = serde_json::to_string(&d).unwrap();
     let back: Design = serde_json::from_str(&j).unwrap();
     assert_eq!(back, d);
+}
+
+/// EPS is checked by rendering it with Ghostscript (skipped when gs isn't installed).
+#[test]
+fn eps_renders_and_scans() {
+    let gs = std::process::Command::new("gs").arg("--version").output();
+    if gs.is_err() {
+        eprintln!("gs not installed; skipping EPS render check");
+        return;
+    }
+    let dir = std::env::temp_dir().join(format!("masukaba-eps-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut n = 0;
+    for dots in [Dots::Square, Dots::Rounded, Dots::Circle] {
+        for round in [false, true] {
+            for with_logo in [false, true] {
+                let mut d = Design::new(filled(Kind::Link));
+                d.style.dots = dots;
+                d.style.round_corners = round;
+                d.style.fg = [0x8a, 0x3c, 0x00];
+                if with_logo {
+                    d.logo_png = Some(logo());
+                }
+                let b = build(&d, 600).unwrap();
+                let lg = d.logo_png.as_deref().map(|p| load_logo(p).unwrap());
+                let e = render::eps(&b.matrix, &d.style, lg.as_ref());
+                assert!(e.starts_with("%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 216 216"));
+                let src = dir.join(format!("c{n}.eps"));
+                let out = dir.join(format!("c{n}.png"));
+                std::fs::write(&src, e).unwrap();
+                let st = std::process::Command::new("gs")
+                    .args([
+                        "-q",
+                        "-dSAFER",
+                        "-dBATCH",
+                        "-dNOPAUSE",
+                        "-sDEVICE=png16m",
+                        "-r150",
+                        "-dEPSCrop",
+                    ])
+                    .arg(format!("-sOutputFile={}", out.display()))
+                    .arg(&src)
+                    .status()
+                    .unwrap();
+                assert!(st.success());
+                let img = image::open(&out).unwrap().to_rgba8();
+                assert_eq!(img.width(), 450);
+                let found = verify::decode(&img);
+                assert!(
+                    found.iter().any(|t| t == &b.text),
+                    "{dots:?} round={round} logo={with_logo}: {found:?}"
+                );
+                n += 1;
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }

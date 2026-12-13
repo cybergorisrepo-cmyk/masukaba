@@ -4,12 +4,14 @@
 //! No network code lives here (or anywhere in Masukaba). Codes are *static*: the data is
 //! in the picture, so nobody can switch them off, cap their scans or redirect them.
 
+pub mod batch;
+pub mod inspect;
 pub mod payload;
 pub mod print;
 pub mod render;
 pub mod verify;
 
-pub use payload::{Kind, Payload, PayloadError, WifiSecurity};
+pub use payload::{Kind, PayApp, Payload, PayloadError, WifiSecurity};
 pub use render::{Dots, Style, StyleWarning};
 pub use verify::Scan;
 

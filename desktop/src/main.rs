@@ -46,7 +46,12 @@ fn work_area() -> Option<(f32, f32, f32, f32)> {
         fn SystemParametersInfoW(action: u32, p1: u32, p2: *mut Rect, ini: u32) -> i32;
         fn GetDpiForSystem() -> u32;
     }
-    let mut r = Rect { l: 0, t: 0, r: 0, b: 0 };
+    let mut r = Rect {
+        l: 0,
+        t: 0,
+        r: 0,
+        b: 0,
+    };
     // SPI_GETWORKAREA = 0x30. The manifest makes us DPI aware, so this is in pixels.
     let ok = unsafe { SystemParametersInfoW(0x30, 0, &mut r, 0) };
     if ok == 0 || r.r <= r.l || r.b <= r.t {

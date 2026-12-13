@@ -1,4 +1,5 @@
-//! Ready-to-print sheets (sign, table tent, business cards, sticker sheet) as PDF or PNG.
+//! Ready-to-print sheets (sign, table tent, flyers, mini signs, business cards, stickers)
+//! as PDF or PNG, for one code or a whole batch.
 //! Pages are drawn at 300 dpi so the code prints sharp on any office or home printer.
 
 use ab_glyph::{Font, FontRef, PxScale, ScaleFont};
@@ -36,6 +37,10 @@ pub enum Template {
     Sign,
     /// Fold in half; stands on a table and reads from both sides.
     TableTent,
+    /// Two half-page flyers (code on the left, text on the right) to cut apart.
+    Flyer,
+    /// Four quarter-page mini signs: menus, doors, counters, shelves.
+    MiniSign,
     /// 10 business-card-size cards (3.5 x 2 in) to cut out.
     Cards,
     /// 20 small square stickers with a short label.
@@ -43,12 +48,24 @@ pub enum Template {
 }
 
 impl Template {
-    pub const ALL: [Template; 4] = [
+    pub const ALL: [Template; 6] = [
         Template::Sign,
         Template::TableTent,
+        Template::Flyer,
+        Template::MiniSign,
         Template::Cards,
         Template::Stickers,
     ];
+    /// How many codes fit on one page.
+    pub fn per_page(self) -> usize {
+        match self {
+            Template::Sign | Template::TableTent => 1,
+            Template::Flyer => 2,
+            Template::MiniSign => 4,
+            Template::Cards => 10,
+            Template::Stickers => 20,
+        }
+    }
 }
 
 /// Everything printed besides the code itself. Text comes from the app (translated).
@@ -67,201 +84,333 @@ pub struct Sheet {
     pub guides: bool,
 }
 
-/// Draws the pages. `code` should be the square QR image (any size; it's re-scaled crisp).
+/// One code on a batch sheet, with its own label (replaces the sheet's headline) and
+/// optional details (replace the sheet's details).
+pub struct Item<'a> {
+    pub code: &'a RgbaImage,
+    pub headline: Option<String>,
+    pub details: Option<Vec<String>>,
+}
+
+/// Where each code goes on a page: (x, y, w, h) in pixels.
+pub fn slot_rects(t: Template, paper: Paper) -> Vec<(i32, i32, i32, i32)> {
+    let (w, h) = paper.pixels();
+    let (w, h) = (w as i32, h as i32);
+    let grid = |cw: i32, ch: i32, cols: i32, rows: i32| {
+        let x0 = (w - cols * cw) / 2;
+        let y0 = (h - rows * ch) / 2;
+        let mut v = Vec::new();
+        for r in 0..rows {
+            for c in 0..cols {
+                v.push((x0 + c * cw, y0 + r * ch, cw, ch));
+            }
+        }
+        v
+    };
+    match t {
+        Template::Sign => vec![(0, 0, w, h)],
+        Template::TableTent => vec![(0, h / 2, w, h / 2)],
+        Template::Flyer => vec![(0, 0, w, h / 2), (0, h / 2, w, h - h / 2)],
+        Template::MiniSign => grid(w / 2, h / 2, 2, 2),
+        Template::Cards => grid((3.5 * DPI) as i32, (2.0 * DPI) as i32, 2, 5),
+        Template::Stickers => grid((1.75 * DPI) as i32, (1.75 * DPI) as i32, 4, 5),
+    }
+}
+
+/// Draws one page full of the same code.
 pub fn pages(sheet: &Sheet, code: &RgbaImage) -> Vec<RgbImage> {
+    let item = Item {
+        code,
+        headline: None,
+        details: None,
+    };
+    let n = sheet.template.per_page();
+    let refs: Vec<&Item> = std::iter::repeat_n(&item, n).collect();
+    vec![draw_page(sheet, &refs)]
+}
+
+/// Draws as many pages as needed, one slot per item (batch printing).
+pub fn pages_batch(sheet: &Sheet, items: &[Item]) -> Vec<RgbImage> {
+    items
+        .chunks(sheet.template.per_page())
+        .map(|chunk| draw_page(sheet, &chunk.iter().collect::<Vec<_>>()))
+        .collect()
+}
+
+struct Ink {
+    ink: Rgb<u8>,
+    accent: Rgb<u8>,
+}
+
+fn draw_page(sheet: &Sheet, items: &[&Item]) -> RgbImage {
     let (w, h) = sheet.paper.pixels();
     let mut page = RgbImage::from_pixel(w, h, Rgb([255, 255, 255]));
-    let ink = Rgb([0x2b, 0x21, 0x60]);
-    let accent = Rgb(sheet.accent);
-    let inch = DPI as i32;
-    match sheet.template {
-        Template::Sign => {
-            let margin = (0.75 * DPI) as i32;
-            let mut y = margin + (0.4 * DPI) as i32;
-            y = text_block(
-                &mut page,
-                &sheet.headline,
-                FONT_BOLD,
-                170.0,
-                w as i32 / 2,
-                y,
-                w as i32 - 2 * margin,
-                accent,
-                3,
-            );
-            let side = ((w as f32 - 2.0 * margin as f32) * 0.78) as u32;
-            let side = side.min((h as i32 - y - 4 * inch) as u32);
-            y += (0.35 * DPI) as i32;
-            paste_code(&mut page, code, (w - side) / 2, y as u32, side);
-            y += side as i32 + (0.35 * DPI) as i32;
-            for d in &sheet.details {
-                y = text_block(
-                    &mut page,
-                    d,
-                    FONT_SEMI,
-                    84.0,
-                    w as i32 / 2,
-                    y,
-                    w as i32 - 2 * margin,
-                    ink,
-                    2,
-                );
-            }
-            if !sheet.footer.is_empty() {
-                text_block(
-                    &mut page,
-                    &sheet.footer,
-                    FONT_SEMI,
-                    44.0,
-                    w as i32 / 2,
-                    h as i32 - margin - 60,
-                    w as i32 - 2 * margin,
-                    ink,
-                    1,
-                );
-            }
-        }
-        Template::TableTent => {
-            // Each half is drawn upright, then the top half is rotated 180° so both sides
-            // read correctly once the sheet is folded along the middle.
-            let half_h = h / 2;
-            let mut half = RgbImage::from_pixel(w, half_h, Rgb([255, 255, 255]));
-            let margin = (0.6 * DPI) as i32;
-            let mut y = margin;
-            y = text_block(
-                &mut half,
-                &sheet.headline,
-                FONT_BOLD,
-                124.0,
-                w as i32 / 2,
-                y,
-                w as i32 - 2 * margin,
-                accent,
-                2,
-            );
-            let reserve = 0.45 * DPI * (sheet.details.len() as f32) + 0.9 * DPI;
-            let side = ((half_h as f32 - y as f32 - reserve).max(1.5 * DPI)) as u32;
-            y += (0.2 * DPI) as i32;
-            paste_code(&mut half, code, (w - side) / 2, y as u32, side);
-            y += side as i32 + (0.2 * DPI) as i32;
-            for d in &sheet.details {
-                y = text_block(
-                    &mut half,
-                    d,
-                    FONT_SEMI,
-                    64.0,
-                    w as i32 / 2,
-                    y,
-                    w as i32 - 2 * margin,
-                    ink,
-                    1,
-                );
-            }
-            if !sheet.footer.is_empty() {
-                text_block(
-                    &mut half,
-                    &sheet.footer,
-                    FONT_SEMI,
-                    38.0,
-                    w as i32 / 2,
-                    half_h as i32 - margin / 2 - 50,
-                    w as i32 - 2 * margin,
-                    ink,
-                    1,
-                );
-            }
-            let top = imageops::rotate180(&half);
-            imageops::replace(&mut page, &top, 0, 0);
-            imageops::replace(&mut page, &half, 0, half_h as i64);
-            if sheet.guides {
-                dashed_h(&mut page, half_h as i32, 0, w as i32);
-            }
-        }
-        Template::Cards => {
-            let (cw, ch) = ((3.5 * DPI) as i32, (2.0 * DPI) as i32);
-            let (cols, rows) = (2, 5);
-            let x0 = (w as i32 - cols * cw) / 2;
-            let y0 = (h as i32 - rows * ch) / 2;
-            for r in 0..rows {
-                for c in 0..cols {
-                    let (cx, cy) = (x0 + c * cw, y0 + r * ch);
-                    let pad = (0.16 * DPI) as i32;
-                    let side = (ch - 2 * pad) as u32;
-                    paste_code(&mut page, code, (cx + pad) as u32, (cy + pad) as u32, side);
-                    let tx = cx + pad + side as i32 + pad / 2;
-                    let tw = cw - (tx - cx) - pad;
-                    let mut ty = cy + pad + 10;
-                    ty = text_block_left(
-                        &mut page,
-                        &sheet.headline,
-                        FONT_BOLD,
-                        44.0,
-                        tx,
-                        ty,
-                        tw,
-                        accent,
-                        3,
-                    );
-                    for d in &sheet.details {
-                        ty = text_block_left(&mut page, d, FONT_SEMI, 30.0, tx, ty + 6, tw, ink, 2);
-                    }
-                    if !sheet.footer.is_empty() {
-                        text_block_left(
-                            &mut page,
-                            &sheet.footer,
-                            FONT_SEMI,
-                            26.0,
-                            tx,
-                            cy + ch - pad - 34,
-                            tw,
-                            ink,
-                            1,
-                        );
-                    }
-                    if sheet.guides {
-                        rect_outline(&mut page, cx, cy, cw, ch);
-                    }
+    let c = Ink {
+        ink: Rgb([0x2b, 0x21, 0x60]),
+        accent: Rgb(sheet.accent),
+    };
+    let rects = slot_rects(sheet.template, sheet.paper);
+    for (i, rect) in rects.iter().enumerate() {
+        let Some(item) = items.get(i) else { break };
+        let headline = item.headline.as_deref().unwrap_or(&sheet.headline);
+        let details = item.details.as_deref().unwrap_or(&sheet.details);
+        let text = SlotText {
+            headline,
+            details,
+            footer: &sheet.footer,
+        };
+        match sheet.template {
+            Template::Sign => vertical(&mut page, *rect, &text, item.code, 1.0, &c),
+            Template::MiniSign => {
+                vertical(&mut page, *rect, &text, item.code, 0.5, &c);
+                if sheet.guides {
+                    rect_outline(&mut page, rect.0, rect.1, rect.2, rect.3);
                 }
             }
-        }
-        Template::Stickers => {
-            let cell = (1.75 * DPI) as i32;
-            let (cols, rows) = (4, 5);
-            let x0 = (w as i32 - cols * cell) / 2;
-            let y0 = (h as i32 - rows * cell) / 2;
-            for r in 0..rows {
-                for c in 0..cols {
-                    let (cx, cy) = (x0 + c * cell, y0 + r * cell);
-                    let label = !sheet.headline.is_empty();
-                    let side = (cell as f32 * if label { 0.74 } else { 0.86 }) as u32;
-                    paste_code(
-                        &mut page,
-                        code,
-                        (cx + (cell - side as i32) / 2) as u32,
-                        (cy + (cell as f32 * 0.06) as i32) as u32,
-                        side,
-                    );
-                    if label {
-                        text_block(
-                            &mut page,
-                            &sheet.headline,
-                            FONT_BOLD,
-                            30.0,
-                            cx + cell / 2,
-                            cy + side as i32 + 26,
-                            cell - 30,
-                            accent,
-                            1,
-                        );
-                    }
-                    if sheet.guides {
-                        rect_outline(&mut page, cx, cy, cell, cell);
-                    }
+            Template::TableTent => table_tent(&mut page, &text, item.code, &c, sheet.guides),
+            Template::Flyer => {
+                horizontal(
+                    &mut page,
+                    *rect,
+                    &text,
+                    item.code,
+                    (110.0, 56.0, 36.0),
+                    0.3,
+                    4,
+                    &c,
+                );
+                if sheet.guides && i == 0 {
+                    dashed_h(&mut page, rect.1 + rect.3, 0, w as i32);
+                }
+            }
+            Template::Cards => {
+                horizontal(
+                    &mut page,
+                    *rect,
+                    &text,
+                    item.code,
+                    (44.0, 30.0, 26.0),
+                    0.16,
+                    3,
+                    &c,
+                );
+                if sheet.guides {
+                    rect_outline(&mut page, rect.0, rect.1, rect.2, rect.3);
+                }
+            }
+            Template::Stickers => {
+                sticker(&mut page, *rect, headline, item.code, &c);
+                if sheet.guides {
+                    rect_outline(&mut page, rect.0, rect.1, rect.2, rect.3);
                 }
             }
         }
     }
-    vec![page]
+    page
+}
+
+struct SlotText<'a> {
+    headline: &'a str,
+    details: &'a [String],
+    footer: &'a str,
+}
+
+/// Headline on top, big code, details under it, footer at the bottom. `k` scales the
+/// layout: 1.0 = full US Letter / A4 page.
+fn vertical(
+    page: &mut RgbImage,
+    r: (i32, i32, i32, i32),
+    t: &SlotText,
+    code: &RgbaImage,
+    k: f32,
+    c: &Ink,
+) {
+    let (x, y0, w, h) = r;
+    let margin = (0.75 * DPI * k) as i32;
+    let cx = x + w / 2;
+    let tw = w - 2 * margin;
+    let mut y = y0 + margin + (0.4 * DPI * k) as i32;
+    y = text_block(
+        page,
+        t.headline,
+        FONT_BOLD,
+        170.0 * k,
+        cx,
+        y,
+        tw,
+        c.accent,
+        3,
+    );
+    let side = ((w as f32 - 2.0 * margin as f32) * 0.78) as i32;
+    let reserve = (4.0 * DPI * k) as i32;
+    let side = side.min(y0 + h - y - reserve).max((1.0 * DPI * k) as i32) as u32;
+    y += (0.35 * DPI * k) as i32;
+    paste_code(
+        page,
+        code,
+        (x + (w - side as i32) / 2) as u32,
+        y as u32,
+        side,
+    );
+    y += side as i32 + (0.35 * DPI * k) as i32;
+    for d in t.details {
+        y = text_block(page, d, FONT_SEMI, 84.0 * k, cx, y, tw, c.ink, 2);
+    }
+    if !t.footer.is_empty() {
+        let fy = y0 + h - margin - (60.0 * k) as i32;
+        text_block(
+            page,
+            t.footer,
+            FONT_SEMI,
+            44.0 * k.max(0.7),
+            cx,
+            fy.max(y),
+            tw,
+            c.ink,
+            1,
+        );
+    }
+}
+
+/// Code on the left, text on the right (cards and flyers).
+#[allow(clippy::too_many_arguments)]
+fn horizontal(
+    page: &mut RgbImage,
+    r: (i32, i32, i32, i32),
+    t: &SlotText,
+    code: &RgbaImage,
+    (head, det, foot): (f32, f32, f32),
+    pad_in: f32,
+    head_lines: usize,
+    c: &Ink,
+) {
+    let (cx, cy, cw, ch) = r;
+    let pad = (pad_in * DPI) as i32;
+    let side = (ch - 2 * pad).min(cw / 2) as u32;
+    paste_code(
+        page,
+        code,
+        (cx + pad) as u32,
+        (cy + (ch - side as i32) / 2) as u32,
+        side,
+    );
+    let tx = cx + pad + side as i32 + pad / 2 + (pad as f32 * 0.5) as i32;
+    let tw = cw - (tx - cx) - pad;
+    let mut ty = cy + pad + (head * 0.25) as i32;
+    ty = text_block_left(
+        page, t.headline, FONT_BOLD, head, tx, ty, tw, c.accent, head_lines,
+    );
+    for d in t.details {
+        ty = text_block_left(
+            page,
+            d,
+            FONT_SEMI,
+            det,
+            tx,
+            ty + (det * 0.2) as i32,
+            tw,
+            c.ink,
+            2,
+        );
+    }
+    if !t.footer.is_empty() {
+        let fy = cy + ch - pad - (foot * 1.3) as i32;
+        text_block_left(
+            page,
+            t.footer,
+            FONT_SEMI,
+            foot,
+            tx,
+            fy.max(ty),
+            tw,
+            c.ink,
+            1,
+        );
+    }
+}
+
+fn sticker(page: &mut RgbImage, r: (i32, i32, i32, i32), label: &str, code: &RgbaImage, c: &Ink) {
+    let (cx, cy, cell, _) = r;
+    let has_label = !label.trim().is_empty();
+    let side = (cell as f32 * if has_label { 0.74 } else { 0.86 }) as u32;
+    paste_code(
+        page,
+        code,
+        (cx + (cell - side as i32) / 2) as u32,
+        (cy + (cell as f32 * 0.06) as i32) as u32,
+        side,
+    );
+    if has_label {
+        text_block(
+            page,
+            label,
+            FONT_BOLD,
+            30.0,
+            cx + cell / 2,
+            cy + side as i32 + 26,
+            cell - 30,
+            c.accent,
+            1,
+        );
+    }
+}
+
+fn table_tent(page: &mut RgbImage, t: &SlotText, code: &RgbaImage, c: &Ink, guides: bool) {
+    // Each half is drawn upright, then the top half is rotated 180° so both sides
+    // read correctly once the sheet is folded along the middle.
+    let (w, h) = page.dimensions();
+    let half_h = h / 2;
+    let mut half = RgbImage::from_pixel(w, half_h, Rgb([255, 255, 255]));
+    let margin = (0.6 * DPI) as i32;
+    let mut y = margin;
+    y = text_block(
+        &mut half,
+        t.headline,
+        FONT_BOLD,
+        124.0,
+        w as i32 / 2,
+        y,
+        w as i32 - 2 * margin,
+        c.accent,
+        2,
+    );
+    let reserve = 0.45 * DPI * (t.details.len() as f32) + 0.9 * DPI;
+    let side = ((half_h as f32 - y as f32 - reserve).max(1.5 * DPI)) as u32;
+    y += (0.2 * DPI) as i32;
+    paste_code(&mut half, code, (w - side) / 2, y as u32, side);
+    y += side as i32 + (0.2 * DPI) as i32;
+    for d in t.details {
+        y = text_block(
+            &mut half,
+            d,
+            FONT_SEMI,
+            64.0,
+            w as i32 / 2,
+            y,
+            w as i32 - 2 * margin,
+            c.ink,
+            1,
+        );
+    }
+    if !t.footer.is_empty() {
+        text_block(
+            &mut half,
+            t.footer,
+            FONT_SEMI,
+            38.0,
+            w as i32 / 2,
+            half_h as i32 - margin / 2 - 50,
+            w as i32 - 2 * margin,
+            c.ink,
+            1,
+        );
+    }
+    let top = imageops::rotate180(&half);
+    imageops::replace(page, &top, 0, 0);
+    imageops::replace(page, &half, 0, half_h as i64);
+    if guides {
+        dashed_h(page, half_h as i32, 0, w as i32);
+    }
 }
 
 fn paste_code(page: &mut RgbImage, code: &RgbaImage, x: u32, y: u32, side: u32) {
@@ -536,6 +685,8 @@ pub fn code_px(t: Template, paper: Paper) -> u32 {
     match t {
         Template::Sign => (w as f32 * 0.7) as u32,
         Template::TableTent => (w as f32 * 0.45) as u32,
+        Template::Flyer => (4.9 * DPI) as u32,
+        Template::MiniSign => (w as f32 * 0.36) as u32,
         Template::Cards => (1.7 * DPI) as u32,
         Template::Stickers => (1.5 * DPI) as u32,
     }
@@ -610,5 +761,47 @@ mod tests {
         s.headline = long;
         let code = RgbaImage::from_pixel(100, 100, Rgba([0, 0, 0, 255]));
         let _ = pages(&s, &code); // must not panic
+    }
+
+    #[test]
+    fn batch_sheets_put_each_code_in_its_own_slot() {
+        let paper = Paper::Letter;
+        for t in Template::ALL {
+            let n = t.per_page() + 1;
+            let texts: Vec<String> = (0..n)
+                .map(|i| format!("https://koolhippo.com/item/{i}"))
+                .collect();
+            let imgs: Vec<_> = texts
+                .iter()
+                .map(|u| {
+                    build(
+                        &Design::new(Payload::Link { url: u.clone() }),
+                        code_px(t, paper),
+                    )
+                    .unwrap()
+                    .image
+                })
+                .collect();
+            let items: Vec<Item> = imgs
+                .iter()
+                .enumerate()
+                .map(|(i, im)| Item {
+                    code: im,
+                    headline: Some(format!("Item {i}")),
+                    details: None,
+                })
+                .collect();
+            let pg = pages_batch(&sheet(t, paper), &items);
+            assert_eq!(pg.len(), 2, "{t:?}");
+            let rects = slot_rects(t, paper);
+            for (i, want) in texts.iter().enumerate() {
+                let page = to_rgba(&pg[i / t.per_page()]);
+                let (x, y, w, h) = rects[i % t.per_page()];
+                let crop =
+                    imageops::crop_imm(&page, x as u32, y as u32, w as u32, h as u32).to_image();
+                let found = verify::decode(&crop);
+                assert!(found.iter().any(|s| s == want), "{t:?} slot {i}: {found:?}");
+            }
+        }
     }
 }

@@ -309,6 +309,136 @@ fn stamp_logo(img: &mut RgbaImage, logo: &RgbaImage, style: &Style, size: u32) {
     imageops::overlay(img, &small, x as i64, y as i64);
 }
 
+/// Encapsulated PostScript (vector), for print shops and older design programs.
+/// The code is 3 inches wide; any logo is embedded as a picture on its plate.
+pub fn eps(m: &Matrix, style: &Style, logo: Option<&RgbaImage>) -> String {
+    let total = m.width as f32 + 2.0 * style.quiet_zone as f32;
+    let size = 216.0_f32; // points = 3 in
+    let u = size / total;
+    let q = style.quiet_zone as f32;
+    let rgb = |c: [u8; 3]| {
+        format!(
+            "{:.4} {:.4} {:.4} setrgbcolor",
+            c[0] as f32 / 255.0,
+            c[1] as f32 / 255.0,
+            c[2] as f32 / 255.0
+        )
+    };
+    let mut s = String::new();
+    s.push_str("%!PS-Adobe-3.0 EPSF-3.0\n");
+    s.push_str(&format!(
+        "%%BoundingBox: 0 0 {} {}\n",
+        size as u32, size as u32
+    ));
+    s.push_str(&format!("%%HiResBoundingBox: 0 0 {size:.2} {size:.2}\n"));
+    s.push_str("%%Title: QR code made with Masukaba\n%%Creator: Masukaba by KoolHippo LLC\n%%Pages: 1\n%%EndComments\n");
+    // Flip to a top-left origin and work in module units.
+    s.push_str(&format!(
+        "gsave 0 {size} translate {u:.6} {neg:.6} scale\n",
+        neg = -u
+    ));
+    // rr: x y w h r -> rounded-rectangle path
+    s.push_str("/rr { /r exch def /h exch def /w exch def /y exch def /x exch def\n x r add y moveto x w add y x w add y h add r arct x w add y h add x y h add r arct\n x y h add x y r arct x y x w add y r arct closepath } bind def\n");
+    if let Some(bg) = style.bg {
+        s.push_str(&format!("{} 0 0 {total} {total} rectfill\n", rgb(bg)));
+    }
+    s.push_str(&format!("{}\n", rgb(style.fg)));
+    for y in 0..m.width {
+        for x in 0..m.width {
+            if !m.get(x, y) || m.in_finder(x, y) {
+                continue;
+            }
+            let (fx, fy) = (x as f32 + q, y as f32 + q);
+            match style.dots {
+                Dots::Square => s.push_str(&format!("{fx} {fy} 1 1 rectfill\n")),
+                Dots::Rounded => s.push_str(&format!("newpath {fx} {fy} 1 1 0.32 rr fill\n")),
+                Dots::Circle => s.push_str(&format!(
+                    "newpath {} {} 0.44 0 360 arc fill\n",
+                    fx + 0.5,
+                    fy + 0.5
+                )),
+            }
+        }
+    }
+    let rk = if style.round_corners { 0.15 } else { 0.0 };
+    for (fx, fy) in [(0usize, 0usize), (m.width - 7, 0), (0, m.width - 7)] {
+        let (x, y) = (fx as f32 + q, fy as f32 + q);
+        // Ring: outer 7x7 minus inner 5x5 (even-odd fill), then the 3x3 eye.
+        if rk > 0.0 {
+            s.push_str(&format!(
+                "newpath {x} {y} 7 7 {} rr {} {} 5 5 {} rr eofill\n",
+                7.0 * rk,
+                x + 1.0,
+                y + 1.0,
+                5.0 * rk
+            ));
+            s.push_str(&format!(
+                "newpath {} {} 3 3 {} rr fill\n",
+                x + 2.0,
+                y + 2.0,
+                3.0 * rk
+            ));
+        } else {
+            s.push_str(&format!(
+                "newpath {x} {y} moveto 7 0 rlineto 0 7 rlineto -7 0 rlineto closepath {} {} moveto 5 0 rlineto 0 5 rlineto -5 0 rlineto closepath eofill\n",
+                x + 1.0,
+                y + 1.0
+            ));
+            s.push_str(&format!("{} {} 3 3 rectfill\n", x + 2.0, y + 2.0));
+        }
+    }
+    if let Some(logo) = logo {
+        let side = total * LOGO_SIDE * (1.0 - 2.0 * q / 50.0).max(0.6);
+        let plate = side * 1.16;
+        let c = total / 2.0;
+        let bg = style.bg.unwrap_or([255, 255, 255]);
+        s.push_str(&format!(
+            "{} newpath {} {} {plate} {plate} {} rr fill\n",
+            rgb(bg),
+            c - plate / 2.0,
+            c - plate / 2.0,
+            plate * 0.22
+        ));
+        // Fit the logo in a square, flattened onto the plate color.
+        let (lw, lh) = logo.dimensions();
+        if lw > 0 && lh > 0 {
+            let scale = 256.0 / lw.max(lh) as f32;
+            let (nw, nh) = if scale < 1.0 {
+                (
+                    ((lw as f32 * scale).round() as u32).max(1),
+                    ((lh as f32 * scale).round() as u32).max(1),
+                )
+            } else {
+                (lw, lh)
+            };
+            let small = imageops::resize(logo, nw, nh, imageops::FilterType::Lanczos3);
+            let fit = side / nw.max(nh) as f32;
+            let (dw, dh) = (nw as f32 * fit, nh as f32 * fit);
+            s.push_str(&format!(
+                "gsave {} {} translate {dw} {dh} scale\n/pic {} string def\n{nw} {nh} 8 [{nw} 0 0 {nh} 0 0] {{ currentfile pic readhexstring pop }} false 3 colorimage\n",
+                c - dw / 2.0,
+                c - dh / 2.0,
+                nw * 3
+            ));
+            let mut line = 0;
+            for p in small.pixels() {
+                let a = p[3] as u32;
+                for k in 0..3 {
+                    let v = (p[k] as u32 * a + bg[k] as u32 * (255 - a)) / 255;
+                    s.push_str(&format!("{v:02x}"));
+                }
+                line += 1;
+                if line % 24 == 0 {
+                    s.push('\n');
+                }
+            }
+            s.push_str("\ngrestore\n");
+        }
+    }
+    s.push_str("grestore\nshowpage\n%%EOF\n");
+    s
+}
+
 /// Vector SVG. Logos are embedded as a PNG data URI so the file stays self-contained.
 pub fn svg(m: &Matrix, style: &Style, logo_png: Option<&[u8]>) -> String {
     let total = m.width as u32 + 2 * style.quiet_zone;

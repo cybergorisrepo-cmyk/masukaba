@@ -30,12 +30,19 @@ fn main() {
         .unwrap_or(0);
     let version = env::var("CARGO_PKG_VERSION").unwrap();
     let q = |s: &str| s.replace('"', "\"\"");
+    // MinGW's linker already adds a default manifest and refuses to merge a second
+    // one (".rsrc merge failure"). With GNU we leave ours out: winit turns on
+    // per-monitor DPI at runtime and the default manifest covers asInvoker.
+    let manifest_line = if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        "1 24 \"app.manifest\"\n"
+    } else {
+        ""
+    };
     let rc = format!(
         r#"#pragma code_page(65001)
 #include <winver.h>
 1 ICON "app.ico"
-1 24 "app.manifest"
-1 VERSIONINFO
+{manifest_line}1 VERSIONINFO
 FILEVERSION {major},{minor},{patch},0
 PRODUCTVERSION {major},{minor},{patch},0
 FILEFLAGSMASK 0x3fL

@@ -11,6 +11,31 @@ pub enum WifiSecurity {
     Open,
 }
 
+/// Payment apps we can link to. Masukaba never handles money: the code only opens
+/// the person's public payment page in that app or website.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum PayApp {
+    #[default]
+    PayPal,
+    Venmo,
+    CashApp,
+}
+
+impl PayApp {
+    pub const ALL: [PayApp; 3] = [PayApp::PayPal, PayApp::Venmo, PayApp::CashApp];
+    pub fn label(self) -> &'static str {
+        match self {
+            PayApp::PayPal => "PayPal",
+            PayApp::Venmo => "Venmo",
+            PayApp::CashApp => "Cash App",
+        }
+    }
+    /// Venmo's public profile link has no documented amount field, so we don't offer one.
+    pub fn takes_amount(self) -> bool {
+        !matches!(self, PayApp::Venmo)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Payload {
@@ -53,6 +78,29 @@ pub enum Payload {
     Text {
         text: String,
     },
+    /// A calendar event (iCalendar VEVENT). Dates are YYYY-MM-DD, times HH:MM (24 h, local).
+    /// No start time = all-day event.
+    Event {
+        title: String,
+        location: String,
+        start_date: String,
+        start_time: String,
+        end_date: String,
+        end_time: String,
+        note: String,
+    },
+    /// A place on the map: a street address, or latitude/longitude.
+    Location {
+        address: String,
+        lat: String,
+        lng: String,
+    },
+    /// A link to someone's PayPal.Me, Venmo or Cash App page.
+    Payment {
+        app: PayApp,
+        handle: String,
+        amount: String,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -65,10 +113,13 @@ pub enum Kind {
     Phone,
     Sms,
     Text,
+    Event,
+    Location,
+    Payment,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 8] = [
+    pub const ALL: [Kind; 11] = [
         Kind::Link,
         Kind::Review,
         Kind::Wifi,
@@ -77,6 +128,9 @@ impl Kind {
         Kind::Phone,
         Kind::Sms,
         Kind::Text,
+        Kind::Event,
+        Kind::Location,
+        Kind::Payment,
     ];
     pub fn empty(self) -> Payload {
         match self {
@@ -113,6 +167,25 @@ impl Kind {
             Kind::Text => Payload::Text {
                 text: String::new(),
             },
+            Kind::Event => Payload::Event {
+                title: String::new(),
+                location: String::new(),
+                start_date: String::new(),
+                start_time: String::new(),
+                end_date: String::new(),
+                end_time: String::new(),
+                note: String::new(),
+            },
+            Kind::Location => Payload::Location {
+                address: String::new(),
+                lat: String::new(),
+                lng: String::new(),
+            },
+            Kind::Payment => Payload::Payment {
+                app: PayApp::PayPal,
+                handle: String::new(),
+                amount: String::new(),
+            },
         }
     }
 }
@@ -127,6 +200,12 @@ pub enum PayloadError {
     WifiPasswordTooShort,
     WepKeyLength,
     TooLong,
+    BadDate,
+    BadTime,
+    EndBeforeStart,
+    BadLocation,
+    BadHandle,
+    BadAmount,
 }
 
 /// QR version 40 at the highest error correction (H) holds 1,273 bytes; we also allow
@@ -144,6 +223,9 @@ impl Payload {
             Payload::Phone { .. } => Kind::Phone,
             Payload::Sms { .. } => Kind::Sms,
             Payload::Text { .. } => Kind::Text,
+            Payload::Event { .. } => Kind::Event,
+            Payload::Location { .. } => Kind::Location,
+            Payload::Payment { .. } => Kind::Payment,
         }
     }
 
@@ -277,6 +359,42 @@ impl Payload {
                 }
                 text.clone()
             }
+            Payload::Event {
+                title,
+                location,
+                start_date,
+                start_time,
+                end_date,
+                end_time,
+                note,
+            } => encode_event(
+                title, location, start_date, start_time, end_date, end_time, note,
+            )?,
+            Payload::Location { address, lat, lng } => {
+                let q = if !lat.trim().is_empty() || !lng.trim().is_empty() {
+                    let la: f64 = lat.trim().parse().map_err(|_| PayloadError::BadLocation)?;
+                    let lo: f64 = lng.trim().parse().map_err(|_| PayloadError::BadLocation)?;
+                    if !(-90.0..=90.0).contains(&la) || !(-180.0..=180.0).contains(&lo) {
+                        return Err(PayloadError::BadLocation);
+                    }
+                    format!("{},{}", lat.trim(), lng.trim())
+                } else if address.trim().is_empty() {
+                    return Err(PayloadError::Empty);
+                } else {
+                    address.trim().to_string()
+                };
+                // Google Maps "search" URL: opens in the Maps app or any browser, on
+                // iPhone and Android alike, and needs no API key.
+                format!(
+                    "https://www.google.com/maps/search/?api=1&query={}",
+                    pct(&q)
+                )
+            }
+            Payload::Payment {
+                app,
+                handle,
+                amount,
+            } => encode_payment(*app, handle, amount)?,
         };
         if s.len() > MAX_BYTES {
             return Err(PayloadError::TooLong);
@@ -306,8 +424,234 @@ impl Payload {
             Payload::Email { to, .. } => to.clone(),
             Payload::Phone { number } | Payload::Sms { number, .. } => number.clone(),
             Payload::Text { text } => text.chars().take(40).collect(),
+            Payload::Event {
+                title, start_date, ..
+            } => {
+                if start_date.trim().is_empty() {
+                    title.clone()
+                } else {
+                    format!("{} ({})", title.trim(), start_date.trim())
+                }
+            }
+            Payload::Location { address, lat, lng } => {
+                if address.trim().is_empty() {
+                    format!("{}, {}", lat.trim(), lng.trim())
+                } else {
+                    address.clone()
+                }
+            }
+            Payload::Payment { app, handle, .. } => {
+                format!(
+                    "{} {}",
+                    app.label(),
+                    clean_handle(*app, handle).unwrap_or_default()
+                )
+            }
         }
     }
+}
+
+/// Parses YYYY-MM-DD (also accepts YYYY/MM/DD). Returns (y, m, d).
+pub fn parse_date(s: &str) -> Option<(i32, u32, u32)> {
+    let s = s.trim().replace('/', "-");
+    let mut it = s.split('-');
+    let y: i32 = it.next()?.parse().ok()?;
+    let m: u32 = it.next()?.parse().ok()?;
+    let d: u32 = it.next()?.parse().ok()?;
+    if it.next().is_some() || !(1900..=2200).contains(&y) || !(1..=12).contains(&m) {
+        return None;
+    }
+    if d < 1 || d > days_in_month(y, m) {
+        return None;
+    }
+    Some((y, m, d))
+}
+
+/// Parses HH:MM (24 h). Also accepts "7:30 pm" style times.
+pub fn parse_time(s: &str) -> Option<(u32, u32)> {
+    let t = s.trim().to_ascii_lowercase();
+    let (t, pm, am) = if let Some(x) = t.strip_suffix("pm") {
+        (x.trim().to_string(), true, false)
+    } else if let Some(x) = t.strip_suffix("am") {
+        (x.trim().to_string(), false, true)
+    } else {
+        (t, false, false)
+    };
+    let (h, m) = match t.split_once(':') {
+        Some((h, m)) => (h.trim().parse::<u32>().ok()?, m.trim().parse::<u32>().ok()?),
+        None => (t.parse::<u32>().ok()?, 0),
+    };
+    if m > 59 {
+        return None;
+    }
+    let h = if pm || am {
+        if !(1..=12).contains(&h) {
+            return None;
+        }
+        (h % 12) + if pm { 12 } else { 0 }
+    } else {
+        h
+    };
+    if h > 23 {
+        return None;
+    }
+    Some((h, m))
+}
+
+fn days_in_month(y: i32, m: u32) -> u32 {
+    match m {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        _ if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 => 29,
+        _ => 28,
+    }
+}
+
+fn next_day((y, m, d): (i32, u32, u32)) -> (i32, u32, u32) {
+    if d < days_in_month(y, m) {
+        (y, m, d + 1)
+    } else if m < 12 {
+        (y, m + 1, 1)
+    } else {
+        (y + 1, 1, 1)
+    }
+}
+
+fn ics_escape(s: &str) -> String {
+    s.trim()
+        .replace('\\', "\\\\")
+        .replace(';', "\\;")
+        .replace(',', "\\,")
+        .replace("\r\n", "\\n")
+        .replace('\n', "\\n")
+}
+
+#[allow(clippy::too_many_arguments)]
+fn encode_event(
+    title: &str,
+    location: &str,
+    start_date: &str,
+    start_time: &str,
+    end_date: &str,
+    end_time: &str,
+    note: &str,
+) -> Result<String, PayloadError> {
+    if title.trim().is_empty() || start_date.trim().is_empty() {
+        return Err(PayloadError::Empty);
+    }
+    let sd = parse_date(start_date).ok_or(PayloadError::BadDate)?;
+    let ed = if end_date.trim().is_empty() {
+        sd
+    } else {
+        parse_date(end_date).ok_or(PayloadError::BadDate)?
+    };
+    let all_day = start_time.trim().is_empty();
+    let mut v = String::from("BEGIN:VEVENT\r\n");
+    v.push_str(&format!("SUMMARY:{}\r\n", ics_escape(title)));
+    let ymd = |(y, m, d): (i32, u32, u32)| format!("{y:04}{m:02}{d:02}");
+    if all_day {
+        if ed < sd {
+            return Err(PayloadError::EndBeforeStart);
+        }
+        // DTEND of an all-day event is the day *after* the last day.
+        v.push_str(&format!("DTSTART;VALUE=DATE:{}\r\n", ymd(sd)));
+        v.push_str(&format!("DTEND;VALUE=DATE:{}\r\n", ymd(next_day(ed))));
+    } else {
+        let st = parse_time(start_time).ok_or(PayloadError::BadTime)?;
+        let et = if end_time.trim().is_empty() {
+            // Default: one hour long (same day, capped at 23:59).
+            if st.0 < 23 {
+                (st.0 + 1, st.1)
+            } else {
+                (23, 59)
+            }
+        } else {
+            parse_time(end_time).ok_or(PayloadError::BadTime)?
+        };
+        if (ed, et) < (sd, st) {
+            return Err(PayloadError::EndBeforeStart);
+        }
+        v.push_str(&format!("DTSTART:{}T{:02}{:02}00\r\n", ymd(sd), st.0, st.1));
+        v.push_str(&format!("DTEND:{}T{:02}{:02}00\r\n", ymd(ed), et.0, et.1));
+    }
+    if !location.trim().is_empty() {
+        v.push_str(&format!("LOCATION:{}\r\n", ics_escape(location)));
+    }
+    if !note.trim().is_empty() {
+        v.push_str(&format!("DESCRIPTION:{}\r\n", ics_escape(note)));
+    }
+    v.push_str("END:VEVENT");
+    Ok(v)
+}
+
+/// Cleans a payment handle: drops a leading @ or $, a pasted profile URL, and spaces.
+pub fn clean_handle(app: PayApp, raw: &str) -> Option<String> {
+    let mut h = raw.trim();
+    for prefix in [
+        "https://",
+        "http://",
+        "www.",
+        "paypal.me/",
+        "paypal.com/paypalme/",
+        "venmo.com/u/",
+        "venmo.com/",
+        "cash.app/",
+        "account.venmo.com/u/",
+    ] {
+        if h.len() >= prefix.len() && h[..prefix.len()].eq_ignore_ascii_case(prefix) {
+            h = &h[prefix.len()..];
+        }
+    }
+    let h = h.trim_start_matches(['@', '$']).trim_end_matches('/');
+    let max = match app {
+        PayApp::PayPal => 20,
+        PayApp::Venmo => 30,
+        PayApp::CashApp => 20,
+    };
+    let ok = !h.is_empty()
+        && h.len() <= max
+        && h.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    ok.then(|| h.to_string())
+}
+
+/// "12", "12.5", "12.50", "$12.50" -> "12.50". None for zero, negatives or > 2 decimals.
+pub fn clean_amount(raw: &str) -> Option<String> {
+    let a = raw.trim().trim_start_matches('$').replace(',', "");
+    if a.is_empty() || !a.chars().all(|c| c.is_ascii_digit() || c == '.') {
+        return None;
+    }
+    let (whole, frac) = a.split_once('.').unwrap_or((&a, ""));
+    if whole.is_empty() && frac.is_empty()
+        || frac.len() > 2
+        || frac.contains('.')
+        || whole.len() > 7
+    {
+        return None;
+    }
+    let cents: u64 = format!("{}{:0<2}", if whole.is_empty() { "0" } else { whole }, frac)
+        .parse()
+        .ok()?;
+    (cents > 0).then(|| format!("{}.{:02}", cents / 100, cents % 100))
+}
+
+fn encode_payment(app: PayApp, handle: &str, amount: &str) -> Result<String, PayloadError> {
+    if handle.trim().is_empty() {
+        return Err(PayloadError::Empty);
+    }
+    let h = clean_handle(app, handle).ok_or(PayloadError::BadHandle)?;
+    let amt = if amount.trim().is_empty() || !app.takes_amount() {
+        None
+    } else {
+        Some(clean_amount(amount).ok_or(PayloadError::BadAmount)?)
+    };
+    Ok(match (app, amt) {
+        (PayApp::PayPal, None) => format!("https://paypal.me/{h}"),
+        (PayApp::PayPal, Some(a)) => format!("https://paypal.me/{h}/{a}"),
+        (PayApp::Venmo, _) => format!("https://venmo.com/u/{h}"),
+        (PayApp::CashApp, None) => format!("https://cash.app/${h}"),
+        (PayApp::CashApp, Some(a)) => format!("https://cash.app/${h}/{a}"),
+    })
 }
 
 /// Adds https:// when the person leaves it out; rejects things that are not web links.
@@ -549,5 +893,102 @@ mod tests {
             assert_eq!(serde_json::from_str::<Payload>(&j).unwrap(), p);
             assert_eq!(p.kind(), k);
         }
+    }
+
+    #[test]
+    fn event_timed_and_all_day() {
+        let ev = |sd: &str, st: &str, ed: &str, et: &str| Payload::Event {
+            title: "Grand opening; free cake".into(),
+            location: "12 Main St, Mobile".into(),
+            start_date: sd.into(),
+            start_time: st.into(),
+            end_date: ed.into(),
+            end_time: et.into(),
+            note: String::new(),
+        };
+        let s = ev("2026-12-20", "7:30 pm", "", "").encode().unwrap();
+        assert_eq!(
+            s,
+            "BEGIN:VEVENT\r\nSUMMARY:Grand opening\\; free cake\r\nDTSTART:20261220T193000\r\nDTEND:20261220T203000\r\nLOCATION:12 Main St\\, Mobile\r\nEND:VEVENT"
+        );
+        let s = ev("2026-12-31", "", "2026-12-31", "").encode().unwrap();
+        assert!(s.contains("DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101\r\n"));
+        assert_eq!(
+            ev("2026-02-30", "", "", "").encode(),
+            Err(PayloadError::BadDate)
+        );
+        assert_eq!(
+            ev("2026-02-03", "25:00", "", "").encode(),
+            Err(PayloadError::BadTime)
+        );
+        assert_eq!(
+            ev("2026-02-03", "10:00", "2026-02-03", "09:00").encode(),
+            Err(PayloadError::EndBeforeStart)
+        );
+        assert_eq!(parse_date("2028/2/29"), Some((2028, 2, 29)));
+        assert_eq!(parse_time("12 am"), Some((0, 0)));
+        assert_eq!(parse_time("12:15pm"), Some((12, 15)));
+    }
+    #[test]
+    fn location() {
+        let p = Payload::Location {
+            address: "1 Main St, Mobile, AL".into(),
+            lat: String::new(),
+            lng: String::new(),
+        };
+        assert_eq!(
+            p.encode().unwrap(),
+            "https://www.google.com/maps/search/?api=1&query=1%20Main%20St%2C%20Mobile%2C%20AL"
+        );
+        let p = Payload::Location {
+            address: String::new(),
+            lat: "30.6954".into(),
+            lng: "-88.0399".into(),
+        };
+        assert!(p.encode().unwrap().ends_with("query=30.6954%2C-88.0399"));
+        let p = Payload::Location {
+            address: String::new(),
+            lat: "95".into(),
+            lng: "0".into(),
+        };
+        assert_eq!(p.encode(), Err(PayloadError::BadLocation));
+    }
+    #[test]
+    fn payments() {
+        let pay = |app, h: &str, a: &str| {
+            Payload::Payment {
+                app,
+                handle: h.into(),
+                amount: a.into(),
+            }
+            .encode()
+        };
+        assert_eq!(
+            pay(PayApp::PayPal, "@HippoCafe", "").unwrap(),
+            "https://paypal.me/HippoCafe"
+        );
+        assert_eq!(
+            pay(PayApp::PayPal, "https://paypal.me/HippoCafe", "$5.5").unwrap(),
+            "https://paypal.me/HippoCafe/5.50"
+        );
+        assert_eq!(
+            pay(PayApp::CashApp, "$hippo", "12").unwrap(),
+            "https://cash.app/$hippo/12.00"
+        );
+        assert_eq!(
+            pay(PayApp::Venmo, "hippo-cafe", "9").unwrap(),
+            "https://venmo.com/u/hippo-cafe"
+        );
+        assert_eq!(
+            pay(PayApp::PayPal, "bad name!", ""),
+            Err(PayloadError::BadHandle)
+        );
+        assert_eq!(pay(PayApp::PayPal, "ok", "0"), Err(PayloadError::BadAmount));
+        assert_eq!(
+            pay(PayApp::PayPal, "ok", "1.234"),
+            Err(PayloadError::BadAmount)
+        );
+        assert_eq!(clean_amount("1,250"), Some("1250.00".into()));
+        assert_eq!(clean_amount(".5"), Some("0.50".into()));
     }
 }
