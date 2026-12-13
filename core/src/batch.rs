@@ -60,7 +60,7 @@ fn records(text: &str) -> Vec<(usize, String)> {
         }
         cur.push_str(line);
         quotes += line.matches('"').count();
-        if quotes % 2 == 0 {
+        if quotes.is_multiple_of(2) {
             out.push((start, std::mem::take(&mut cur)));
             quotes = 0;
         }

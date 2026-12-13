@@ -1,29 +1,63 @@
-//! The Masukaba window: Make / Print / My codes.
+//! The Masukaba window: Make / Print / Batch / Scan / My codes.
+
+mod batch;
+mod scan;
 
 use crate::i18n::{t, Lang, S};
-use crate::storage::{self, Library};
+use crate::storage::{self, Library, ThemeChoice};
 use eframe::egui::{
     self, Color32, CornerRadius, Margin, RichText, Stroke, TextureHandle, TextureOptions, Ui, Vec2,
 };
 use masukaba_core::print::{self, Paper, Sheet, Template};
 use masukaba_core::{
-    self as core, BuildError, Design, Dots, Kind, Payload, PayloadError, Scan, StyleWarning,
-    WifiSecurity,
+    self as core, inspect::Risk, BrandKit, BuildError, Design, Dots, Kind, PayApp, Payload,
+    PayloadError, Scan, StyleWarning, WifiSecurity,
 };
 use std::path::PathBuf;
 
 const AMBER: Color32 = Color32::from_rgb(0xd9, 0x82, 0x1a);
-const INK: Color32 = Color32::from_rgb(0x2b, 0x21, 0x60);
-const PAPER_BG: Color32 = Color32::from_rgb(0xff, 0xfa, 0xf0);
-const CARD: Color32 = Color32::from_rgb(0xff, 0xff, 0xff);
-const OK_GREEN: Color32 = Color32::from_rgb(0x1f, 0x8a, 0x4c);
-const WARN: Color32 = Color32::from_rgb(0xb4, 0x53, 0x09);
+
+// Colors that change with the light / dark look.
+static DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+fn dark() -> bool {
+    DARK.load(std::sync::atomic::Ordering::Relaxed)
+}
+fn pick(light: [u8; 3], dark_c: [u8; 3]) -> Color32 {
+    let c = if dark() { dark_c } else { light };
+    Color32::from_rgb(c[0], c[1], c[2])
+}
+fn ink() -> Color32 {
+    pick([0x2b, 0x21, 0x60], [0xec, 0xe8, 0xff])
+}
+fn paper() -> Color32 {
+    pick([0xff, 0xfa, 0xf0], [0x1c, 0x19, 0x2a])
+}
+fn card_fill() -> Color32 {
+    pick([0xff, 0xff, 0xff], [0x27, 0x23, 0x38])
+}
+fn ok_green() -> Color32 {
+    pick([0x1f, 0x8a, 0x4c], [0x5c, 0xd0, 0x8f])
+}
+fn warn() -> Color32 {
+    pick([0xb4, 0x53, 0x09], [0xf5, 0xa6, 0x5b])
+}
+fn chip() -> Color32 {
+    pick([0xfb, 0xf1, 0xdc], [0x38, 0x32, 0x4e])
+}
+fn soft() -> Color32 {
+    pick([0xee, 0xe9, 0xdf], [0x33, 0x2e, 0x47])
+}
+fn line_c() -> Color32 {
+    pick([0xf0, 0xe4, 0xcc], [0x3d, 0x37, 0x56])
+}
 const PREVIEW_PX: u32 = 640;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
     Make,
     Print,
+    Batch,
+    Scan,
     Codes,
 }
 
@@ -52,6 +86,11 @@ pub struct App {
     show_licenses: bool,
     confirm_delete: Option<usize>,
     thumbs: Vec<Option<(String, TextureHandle)>>,
+    show_shortcuts: bool,
+    kit_name: String,
+    applied_dark: Option<bool>,
+    scan: scan::ScanState,
+    batch: batch::BatchState,
 }
 
 impl App {
@@ -100,6 +139,11 @@ impl App {
             show_licenses: false,
             confirm_delete: None,
             thumbs: Vec::new(),
+            show_shortcuts: false,
+            kit_name: String::new(),
+            applied_dark: None,
+            scan: scan::ScanState::default(),
+            batch: batch::BatchState::default(),
         };
         if let Some(w) = warn {
             app.toast = Some((w, f64::MAX, false));
@@ -160,6 +204,9 @@ impl App {
             Kind::Email => S::H_email,
             Kind::Phone => S::H_phone,
             Kind::Sms => S::H_sms,
+            Kind::Event => S::H_event,
+            Kind::Location => S::H_location,
+            Kind::Payment => S::H_payment,
         };
         self.sheet.headline = self.s(k).to_string();
         self.details_text = match &self.design.payload {
@@ -187,6 +234,25 @@ impl App {
                 .collect::<Vec<_>>()
                 .join("\n"),
             Payload::Text { .. } => String::new(),
+            Payload::Event {
+                title,
+                location,
+                start_date,
+                start_time,
+                ..
+            } => [
+                title.trim().to_string(),
+                format!("{} {}", start_date.trim(), start_time.trim())
+                    .trim()
+                    .to_string(),
+                location.trim().to_string(),
+            ]
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n"),
+            Payload::Location { address, .. } => address.trim().to_string(),
+            Payload::Payment { .. } => self.design.payload.summary(),
         };
         self.sheet.details = self
             .details_text
@@ -332,6 +398,20 @@ impl App {
         }
     }
 
+    fn export_eps(&mut self, now: f64) {
+        let Some(pv) = &self.preview else { return };
+        let Ok((b, _)) = &pv.result else { return };
+        let logo = self
+            .design
+            .logo_png
+            .as_deref()
+            .and_then(|p| core::load_logo(p).ok());
+        let eps = core::render::eps(&b.matrix, &self.design.style, logo.as_ref());
+        if let Some(p) = self.save_dialog(&format!("{}.eps", self.file_stem()), "eps") {
+            self.write_file(p, eps.as_bytes(), now);
+        }
+    }
+
     fn copy_image(&mut self, now: f64) {
         let Some(img) = self.built_image(800) else {
             return;
@@ -442,6 +522,8 @@ fn template_slug(t: Template) -> &'static str {
     match t {
         Template::Sign => "sign",
         Template::TableTent => "table-tent",
+        Template::Flyer => "flyers",
+        Template::MiniSign => "mini-signs",
         Template::Cards => "cards",
         Template::Stickers => "stickers",
     }
@@ -494,22 +576,41 @@ fn fonts(ctx: &egui::Context) {
 
 fn style(ctx: &egui::Context) {
     fonts(ctx);
-    // Always the warm light look, whatever the system theme is.
-    ctx.set_theme(egui::ThemePreference::Light);
-    ctx.set_visuals_of(egui::Theme::Dark, egui::Visuals::light());
+    apply_theme(ctx, false);
+}
+
+/// Our warm look, in light or dark. Called again whenever the choice changes.
+fn apply_theme(ctx: &egui::Context, is_dark: bool) {
+    DARK.store(is_dark, std::sync::atomic::Ordering::Relaxed);
+    let base = if is_dark {
+        egui::Visuals::dark()
+    } else {
+        egui::Visuals::light()
+    };
+    // We pick the look ourselves (Settings > Look), so both egui themes get it.
+    ctx.set_theme(if is_dark {
+        egui::ThemePreference::Dark
+    } else {
+        egui::ThemePreference::Light
+    });
+    ctx.set_visuals_of(egui::Theme::Dark, base.clone());
+    ctx.set_visuals_of(egui::Theme::Light, base);
     ctx.all_styles_mut(|s| {
         s.spacing.item_spacing = Vec2::new(10.0, 8.0);
         s.spacing.button_padding = Vec2::new(14.0, 7.0);
         s.spacing.interact_size.y = 30.0;
-        s.visuals.panel_fill = PAPER_BG;
-        s.visuals.window_fill = CARD;
-        s.visuals.selection.bg_fill = Color32::from_rgb(0xfd, 0xe0, 0xb0);
+        s.visuals.panel_fill = paper();
+        s.visuals.window_fill = card_fill();
+        s.visuals.override_text_color = Some(ink());
+        s.visuals.selection.bg_fill = pick([0xfd, 0xe0, 0xb0], [0x6b, 0x47, 0x12]);
         s.visuals.hyperlink_color = AMBER;
-        s.visuals.extreme_bg_color = Color32::from_rgb(0xfd, 0xf8, 0xee);
+        s.visuals.extreme_bg_color = pick([0xfd, 0xf8, 0xee], [0x1f, 0x1c, 0x2e]);
         s.visuals.widgets.inactive.bg_stroke =
-            Stroke::new(1.0, Color32::from_rgb(0xe3, 0xd0, 0xac));
+            Stroke::new(1.0, pick([0xe3, 0xd0, 0xac], [0x4a, 0x43, 0x66]));
+        s.visuals.widgets.inactive.weak_bg_fill = pick([0xf5, 0xef, 0xe3], [0x34, 0x2f, 0x48]);
+        s.visuals.widgets.inactive.bg_fill = pick([0xf5, 0xef, 0xe3], [0x34, 0x2f, 0x48]);
         s.visuals.widgets.hovered.bg_stroke = Stroke::new(1.5, AMBER);
-        s.visuals.selection.stroke = Stroke::new(1.5, INK);
+        s.visuals.selection.stroke = Stroke::new(1.5, ink());
         s.visuals.widgets.inactive.corner_radius = CornerRadius::same(10);
         s.visuals.widgets.hovered.corner_radius = CornerRadius::same(10);
         s.visuals.widgets.active.corner_radius = CornerRadius::same(10);
@@ -529,9 +630,9 @@ fn style(ctx: &egui::Context) {
 
 fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     egui::Frame::new()
-        .fill(CARD)
+        .fill(card_fill())
         .corner_radius(CornerRadius::same(16))
-        .stroke(Stroke::new(1.0, Color32::from_rgb(0xf0, 0xe4, 0xcc)))
+        .stroke(Stroke::new(1.0, line_c()))
         .inner_margin(Margin::same(16))
         .show(ui, add)
         .inner
@@ -542,7 +643,7 @@ fn field(ui: &mut Ui, label: &str, value: &mut String) -> bool {
 }
 
 fn field_hint(ui: &mut Ui, label: &str, value: &mut String, hint: &str) -> bool {
-    ui.label(RichText::new(label).color(INK).strong());
+    ui.label(RichText::new(label).color(ink()).strong());
     ui.add(
         egui::TextEdit::singleline(value)
             .hint_text(hint)
@@ -553,7 +654,7 @@ fn field_hint(ui: &mut Ui, label: &str, value: &mut String, hint: &str) -> bool 
 }
 
 fn field_multi(ui: &mut Ui, label: &str, value: &mut String) -> bool {
-    ui.label(RichText::new(label).color(INK).strong());
+    ui.label(RichText::new(label).color(ink()).strong());
     ui.add(
         egui::TextEdit::multiline(value)
             .margin(Margin::symmetric(8, 6))
@@ -573,7 +674,7 @@ impl eframe::App for App {
         // Branded splash for a moment while the first code renders.
         if now - self.started < 0.7 {
             egui::CentralPanel::default()
-                .frame(egui::Frame::new().fill(PAPER_BG))
+                .frame(egui::Frame::new().fill(paper()))
                 .show(ui, |ui| {
                     ui.vertical_centered(|ui| {
                         ui.add_space(ui.available_height() * 0.28);
@@ -585,7 +686,7 @@ impl eframe::App for App {
                         ui.label(
                             RichText::new(self.s(S::Getting_ready))
                                 .size(16.0)
-                                .color(INK),
+                                .color(ink()),
                         );
                         ui.add_space(8.0);
                         ui.add(egui::Spinner::new().size(22.0).color(AMBER));
@@ -597,11 +698,15 @@ impl eframe::App for App {
         }
         self.refresh_preview(&ctx);
         self.refresh_sheet(&ctx, now);
+        self.sync_theme(&ctx);
+        self.handle_drops(&ctx, now);
+        self.handle_shortcuts(&ctx, now);
+        self.poll_batch(&ctx, now);
 
         egui::Panel::top("top")
             .frame(
                 egui::Frame::new()
-                    .fill(CARD)
+                    .fill(card_fill())
                     .inner_margin(Margin::symmetric(18, 10)),
             )
             .show(ui, |ui| {
@@ -611,19 +716,21 @@ impl eframe::App for App {
                     }
                     ui.vertical(|ui| {
                         ui.label(RichText::new("Masukaba").font(brand(26.0)).color(AMBER));
-                        ui.label(RichText::new(self.s(S::Tagline)).size(12.5).color(INK));
+                        ui.label(RichText::new(self.s(S::Tagline)).size(12.5).color(ink()));
                     });
                     ui.add_space(24.0);
                     for (tab, k) in [
                         (Tab::Make, S::Tab_make),
                         (Tab::Print, S::Tab_print),
+                        (Tab::Batch, S::Tab_batch),
+                        (Tab::Scan, S::Tab_scan),
                         (Tab::Codes, S::Tab_codes),
                     ] {
                         let sel = self.tab == tab;
                         let txt = RichText::new(self.s(k)).size(16.0).color(if sel {
                             Color32::WHITE
                         } else {
-                            INK
+                            ink()
                         });
                         let b = egui::Button::new(txt)
                             .fill(if sel { AMBER } else { Color32::TRANSPARENT })
@@ -633,7 +740,7 @@ impl eframe::App for App {
                         }
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.menu_button(RichText::new(self.s(S::Settings)).color(INK), |ui| {
+                        ui.menu_button(RichText::new(self.s(S::Settings)).color(ink()), |ui| {
                             ui.label(RichText::new(self.s(S::Language)).strong());
                             for l in Lang::ALL {
                                 if ui.radio(self.lang == l, l.name()).clicked() {
@@ -644,6 +751,23 @@ impl eframe::App for App {
                                     }
                                     self.save_library(now);
                                 }
+                            }
+                            ui.separator();
+                            ui.label(RichText::new(self.s(S::Theme)).strong());
+                            for (c, k) in [
+                                (ThemeChoice::System, S::Theme_system),
+                                (ThemeChoice::Light, S::Theme_light),
+                                (ThemeChoice::Dark, S::Theme_dark),
+                            ] {
+                                if ui.radio(self.library.theme == c, self.s(k)).clicked() {
+                                    self.library.theme = c;
+                                    self.applied_dark = None;
+                                    self.save_library(now);
+                                }
+                            }
+                            ui.separator();
+                            if ui.button(self.s(S::Shortcuts)).clicked() {
+                                self.show_shortcuts = true;
                             }
                             ui.separator();
                             ui.label(RichText::new(self.s(S::Feedback)).strong());
@@ -671,12 +795,12 @@ impl eframe::App for App {
         egui::Panel::bottom("bottom")
             .frame(
                 egui::Frame::new()
-                    .fill(PAPER_BG)
+                    .fill(paper())
                     .inner_margin(Margin::symmetric(18, 6)),
             )
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(self.s(S::Promise)).small().color(INK));
+                    ui.label(RichText::new(self.s(S::Promise)).small().color(ink()));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.label(
                             RichText::new("© 2026 KoolHippo LLC")
@@ -690,10 +814,13 @@ impl eframe::App for App {
         match self.tab {
             Tab::Make => self.make_tab(ui, now),
             Tab::Print => self.print_tab(ui, now),
+            Tab::Batch => self.batch_tab(ui, now),
+            Tab::Scan => self.scan_tab(ui, now),
             Tab::Codes => self.codes_tab(ui, now),
         }
 
         self.windows(&ctx);
+        self.drop_overlay(&ctx);
         self.draw_toast(&ctx, now);
     }
 }
@@ -705,7 +832,7 @@ impl App {
             .exact_size(400.0)
             .frame(
                 egui::Frame::new()
-                    .fill(PAPER_BG)
+                    .fill(paper())
                     .inner_margin(Margin::same(14)),
             )
             .show(ui, |ui| {
@@ -720,13 +847,9 @@ impl App {
                                     let b = egui::Button::new(RichText::new(label).color(if sel {
                                         Color32::WHITE
                                     } else {
-                                        INK
+                                        ink()
                                     }))
-                                    .fill(if sel {
-                                        AMBER
-                                    } else {
-                                        Color32::from_rgb(0xfb, 0xf1, 0xdc)
-                                    })
+                                    .fill(if sel { AMBER } else { chip() })
                                     .corner_radius(CornerRadius::same(14));
                                     if ui.add(b).clicked() && !sel {
                                         self.design.payload = k.empty();
@@ -741,7 +864,7 @@ impl App {
                                 self.preview.as_ref().map(|p| p.result.as_ref().map(|_| ()))
                             {
                                 if !matches!(e, PayloadError::Empty) {
-                                    ui.colored_label(WARN, self.s(payload_error(e)));
+                                    ui.colored_label(warn(), self.s(payload_error(e)));
                                 }
                             }
                         });
@@ -753,25 +876,45 @@ impl App {
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
-                    .fill(PAPER_BG)
+                    .fill(paper())
                     .inner_margin(Margin::same(18)),
             )
             .show(ui, |ui| {
                 ui.vertical_centered(|ui| {
                     let avail = ui.available_size();
-                    let side = (avail.y - 150.0).min(avail.x - 40.0).clamp(220.0, 560.0);
+                    // Leave room under the code for warnings so the buttons stay visible.
+                    let extra = match self.preview.as_ref().map(|p| &p.result) {
+                        Some(Ok((b, _))) => {
+                            let risks = if matches!(
+                                self.design.payload,
+                                Payload::Link { .. } | Payload::Review { .. }
+                            ) {
+                                core::inspect::link_risks(&b.text).len()
+                            } else {
+                                0
+                            };
+                            b.warnings.len() as f32 * 26.0
+                                + if risks > 0 {
+                                    30.0 + risks as f32 * 44.0
+                                } else {
+                                    0.0
+                                }
+                        }
+                        _ => 0.0,
+                    };
+                    let side = (avail.y - 150.0 - extra)
+                        .min(avail.x - 40.0)
+                        .clamp(180.0, 560.0);
                     let mut ok = false;
                     match self.preview.as_ref().map(|p| &p.result) {
                         Some(Ok((b, tex))) => {
-                            egui::Frame::new()
-                                .fill(Color32::from_rgb(0xee, 0xe9, 0xdf))
-                                .corner_radius(CornerRadius::same(18))
-                                .inner_margin(Margin::same(14))
-                                .show(ui, |ui| {
-                                    ui.add(
-                                        egui::Image::new(tex).fit_to_exact_size(Vec2::splat(side)),
-                                    );
-                                });
+                            let (rect, _) = ui.allocate_exact_size(
+                                Vec2::splat(side + 28.0),
+                                egui::Sense::hover(),
+                            );
+                            ui.painter()
+                                .rect_filled(rect, CornerRadius::same(18), soft());
+                            egui::Image::new(tex).paint_at(ui, rect.shrink(14.0));
                             ui.add_space(8.0);
                             match &b.scan {
                                 Scan::Ok => {
@@ -788,17 +931,30 @@ impl App {
                                     StyleWarning::LowContrast => S::Warn_contrast,
                                     StyleWarning::ThinMargin => S::Warn_margin,
                                 };
-                                ui.colored_label(WARN, self.s(k));
+                                ui.colored_label(warn(), self.s(k));
+                            }
+                            if matches!(
+                                self.design.payload,
+                                Payload::Link { .. } | Payload::Review { .. }
+                            ) {
+                                let risks = core::inspect::link_risks(&b.text);
+                                if !risks.is_empty() {
+                                    ui.add_space(4.0);
+                                    ui.colored_label(
+                                        warn(),
+                                        RichText::new(self.s(S::Heads_up)).strong(),
+                                    );
+                                    for r in &risks {
+                                        ui.colored_label(warn(), risk_text(self.lang, r));
+                                    }
+                                }
                             }
                         }
                         Some(Err(e)) => {
                             let (rect, _) =
                                 ui.allocate_exact_size(Vec2::splat(side), egui::Sense::hover());
-                            ui.painter().rect_filled(
-                                rect,
-                                CornerRadius::same(18),
-                                Color32::from_rgb(0xf3, 0xec, 0xdd),
-                            );
+                            ui.painter()
+                                .rect_filled(rect, CornerRadius::same(18), soft());
                             let msg = match e {
                                 BuildError::Payload(PayloadError::Empty) => self.s(S::Fix_first),
                                 BuildError::Payload(p) => self.s(payload_error(p)),
@@ -810,7 +966,7 @@ impl App {
                                 egui::Align2::CENTER_CENTER,
                                 msg,
                                 egui::FontId::proportional(16.0),
-                                INK,
+                                ink(),
                             );
                         }
                         None => {}
@@ -818,13 +974,16 @@ impl App {
                     ui.add_space(10.0);
                     ui.add_enabled_ui(ok, |ui| {
                         ui.horizontal(|ui| {
-                            let w = 5.0 * 130.0;
+                            let w = 6.0 * 122.0;
                             ui.add_space(((ui.available_width() - w) / 2.0).max(0.0));
                             if ui.add(primary(self.s(S::Save_png))).clicked() {
                                 self.export_png(now);
                             }
                             if ui.button(self.s(S::Save_svg)).clicked() {
                                 self.export_svg(now);
+                            }
+                            if ui.button(self.s(S::Save_eps)).clicked() {
+                                self.export_eps(now);
                             }
                             if ui.button(self.s(S::Copy_image)).clicked() {
                                 self.copy_image(now);
@@ -861,7 +1020,7 @@ impl App {
                 if *security != WifiSecurity::Open {
                     field(ui, l(S::F_password), password);
                 }
-                ui.label(RichText::new(l(S::F_security)).color(INK).strong());
+                ui.label(RichText::new(l(S::F_security)).color(ink()).strong());
                 ui.horizontal(|ui| {
                     ui.radio_value(security, WifiSecurity::Wpa, "WPA/WPA2/WPA3");
                     ui.radio_value(security, WifiSecurity::Wep, "WEP");
@@ -903,13 +1062,66 @@ impl App {
             Payload::Text { text } => {
                 field_multi(ui, l(S::F_text), text);
             }
+            Payload::Event {
+                title,
+                location,
+                start_date,
+                start_time,
+                end_date,
+                end_time,
+                note,
+            } => {
+                field_hint(ui, l(S::F_event_title), title, "Grand opening");
+                field_hint(ui, l(S::F_start_date), start_date, "2026-12-20");
+                field_hint(ui, l(S::F_start_time), start_time, "7:30 pm");
+                field_hint(ui, l(S::F_end_date), end_date, "");
+                field_hint(ui, l(S::F_end_time), end_time, "9:00 pm");
+                field(ui, l(S::F_place), location);
+                field_multi(ui, l(S::F_note), note);
+            }
+            Payload::Location { address, lat, lng } => {
+                field_hint(ui, l(S::F_address), address, "1 Main St, Mobile, AL");
+                ui.label(RichText::new(l(S::F_or_coords)).small());
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        ui.set_width(150.0);
+                        field_hint(ui, l(S::F_lat), lat, "30.6954");
+                    });
+                    ui.vertical(|ui| {
+                        ui.set_width(150.0);
+                        field_hint(ui, l(S::F_lng), lng, "-88.0399");
+                    });
+                });
+            }
+            Payload::Payment {
+                app,
+                handle,
+                amount,
+            } => {
+                ui.label(RichText::new(l(S::F_pay_app)).color(ink()).strong());
+                ui.horizontal(|ui| {
+                    for a in PayApp::ALL {
+                        ui.selectable_value(app, a, a.label());
+                    }
+                });
+                let hint = match app {
+                    PayApp::PayPal => "paypal.me/YourShop",
+                    PayApp::Venmo => "@YourShop",
+                    PayApp::CashApp => "$YourShop",
+                };
+                field_hint(ui, l(S::F_handle), handle, hint);
+                if app.takes_amount() {
+                    field_hint(ui, l(S::F_amount), amount, "12.50");
+                }
+                ui.label(RichText::new(l(S::Pay_note)).small());
+            }
         }
     }
 
     fn style_form(&mut self, ui: &mut Ui, now: f64) {
         let lang = self.lang;
         let l = |k| t(lang, k);
-        ui.label(RichText::new(l(S::Style)).font(brand(19.0)).color(INK));
+        ui.label(RichText::new(l(S::Style)).font(brand(19.0)).color(ink()));
         let st = &mut self.design.style;
         egui::Grid::new("style")
             .num_columns(2)
@@ -989,6 +1201,80 @@ impl App {
                 }
             }
         });
+        ui.add_space(8.0);
+        ui.separator();
+        ui.label(
+            RichText::new(l(S::Brand_kit))
+                .font(brand(17.0))
+                .color(ink()),
+        );
+        if self.library.kits.is_empty() {
+            ui.label(RichText::new(l(S::Kit_hint)).small());
+        }
+        let mut apply = None;
+        let mut remove = None;
+        for (i, k) in self.library.kits.iter().enumerate() {
+            ui.horizontal(|ui| {
+                let fg = k.style.fg;
+                let bg = k.style.bg.unwrap_or([255, 255, 255]);
+                let (rect, _) = ui.allocate_exact_size(Vec2::splat(22.0), egui::Sense::hover());
+                ui.painter().rect_filled(
+                    rect,
+                    CornerRadius::same(11),
+                    Color32::from_rgb(bg[0], bg[1], bg[2]),
+                );
+                ui.painter().circle_filled(
+                    rect.center(),
+                    6.0,
+                    Color32::from_rgb(fg[0], fg[1], fg[2]),
+                );
+                if ui
+                    .add(egui::Button::new(&k.name).min_size(Vec2::new(150.0, 0.0)))
+                    .clicked()
+                {
+                    apply = Some(i);
+                }
+                if ui.small_button("×").on_hover_text(l(S::Delete)).clicked() {
+                    remove = Some(i);
+                }
+            });
+        }
+        ui.horizontal(|ui| {
+            ui.add(
+                egui::TextEdit::singleline(&mut self.kit_name)
+                    .hint_text(l(S::Kit_name))
+                    .desired_width(170.0),
+            );
+            if ui.button(l(S::Kit_save)).clicked() {
+                let name = if self.kit_name.trim().is_empty() {
+                    format!("{} {}", l(S::Brand_kit), self.library.kits.len() + 1)
+                } else {
+                    self.kit_name.trim().to_string()
+                };
+                let kit = BrandKit {
+                    name: name.clone(),
+                    style: self.design.style.clone(),
+                    logo_png: self.design.logo_png.clone(),
+                };
+                match self.library.kits.iter().position(|k| k.name == name) {
+                    Some(i) => self.library.kits[i] = kit,
+                    None => self.library.kits.push(kit),
+                }
+                self.kit_name.clear();
+                self.save_library(now);
+                let m = l(S::Saved);
+                self.say(m, true, now);
+            }
+        });
+        if let Some(i) = apply {
+            let k = self.library.kits[i].clone();
+            self.design.style = k.style;
+            self.design.logo_png = k.logo_png;
+        }
+        if let Some(i) = remove {
+            self.library.kits.remove(i);
+            self.save_library(now);
+        }
     }
 
     fn print_tab(&mut self, ui: &mut Ui, now: f64) {
@@ -1000,7 +1286,7 @@ impl App {
             .exact_size(400.0)
             .frame(
                 egui::Frame::new()
-                    .fill(PAPER_BG)
+                    .fill(paper())
                     .inner_margin(Margin::same(14)),
             )
             .show(ui, |ui| {
@@ -1008,10 +1294,12 @@ impl App {
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         card(ui, |ui| {
-                            ui.label(RichText::new(l(S::Template)).strong().color(INK));
+                            ui.label(RichText::new(l(S::Template)).strong().color(ink()));
                             for (tpl, k) in [
                                 (Template::Sign, S::T_sign),
                                 (Template::TableTent, S::T_tent),
+                                (Template::Flyer, S::T_flyer),
+                                (Template::MiniSign, S::T_minisign),
                                 (Template::Cards, S::T_cards),
                                 (Template::Stickers, S::T_stickers),
                             ] {
@@ -1020,7 +1308,7 @@ impl App {
                                     .changed();
                             }
                             ui.add_space(6.0);
-                            ui.label(RichText::new(l(S::Paper)).strong().color(INK));
+                            ui.label(RichText::new(l(S::Paper)).strong().color(ink()));
                             ui.horizontal(|ui| {
                                 changed |= ui
                                     .radio_value(&mut self.sheet.paper, Paper::Letter, "US Letter")
@@ -1030,6 +1318,25 @@ impl App {
                                     .changed();
                             });
                             ui.add_space(6.0);
+                            ui.label(RichText::new(l(S::Wording)).strong().color(ink()));
+                            ui.horizontal_wrapped(|ui| {
+                                for (label, head) in [
+                                    (S::W_menu, S::H_menu),
+                                    (S::Kind_wifi, S::H_wifi),
+                                    (S::Kind_review, S::H_review),
+                                    (S::Kind_payment, S::H_payment),
+                                    (S::W_follow, S::H_follow),
+                                    (S::Kind_event, S::H_event),
+                                    (S::Kind_contact, S::H_contact),
+                                    (S::Kind_link, S::H_link),
+                                ] {
+                                    if ui.small_button(l(label)).clicked() {
+                                        self.sheet.headline = l(head).to_string();
+                                        self.sheet_user_edited = true;
+                                        changed = true;
+                                    }
+                                }
+                            });
                             if field(ui, l(S::Headline), &mut self.sheet.headline) {
                                 changed = true;
                                 self.sheet_user_edited = true;
@@ -1055,7 +1362,7 @@ impl App {
                             changed |= ui.checkbox(&mut self.sheet.guides, l(S::Guides)).changed();
                         });
                         ui.add_space(10.0);
-                        ui.label(RichText::new(l(S::Print_tip)).small().color(INK));
+                        ui.label(RichText::new(l(S::Print_tip)).small().color(ink()));
                     });
             });
         if changed {
@@ -1067,14 +1374,14 @@ impl App {
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
-                    .fill(PAPER_BG)
+                    .fill(paper())
                     .inner_margin(Margin::same(18)),
             )
             .show(ui, |ui| {
                 ui.vertical_centered(|ui| {
                     if !ok {
                         ui.add_space(40.0);
-                        ui.label(RichText::new(l(S::Fix_first)).color(INK).size(16.0));
+                        ui.label(RichText::new(l(S::Fix_first)).color(ink()).size(16.0));
                         if ui.button(l(S::Tab_make)).clicked() {
                             self.tab = Tab::Make;
                         }
@@ -1086,12 +1393,14 @@ impl App {
                         let scale = ((avail.y - 70.0) / ts.y)
                             .min((avail.x - 40.0) / ts.x)
                             .min(1.0);
-                        egui::Frame::new()
-                            .fill(Color32::WHITE)
-                            .stroke(Stroke::new(1.0, Color32::from_gray(210)))
-                            .show(ui, |ui| {
-                                ui.add(egui::Image::new(tex).fit_to_exact_size(ts * scale));
-                            });
+                        let (rect, _) = ui.allocate_exact_size(ts * scale, egui::Sense::hover());
+                        egui::Image::new(tex).paint_at(ui, rect);
+                        ui.painter().rect_stroke(
+                            rect,
+                            CornerRadius::ZERO,
+                            Stroke::new(1.0, Color32::from_gray(190)),
+                            egui::StrokeKind::Outside,
+                        );
                     } else {
                         ui.add_space(60.0);
                         ui.add(egui::Spinner::new().size(28.0).color(AMBER));
@@ -1118,14 +1427,14 @@ impl App {
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
-                    .fill(PAPER_BG)
+                    .fill(paper())
                     .inner_margin(Margin::same(18)),
             )
             .show(ui, |ui| {
                 if self.library.codes.is_empty() {
                     ui.vertical_centered(|ui| {
                         ui.add_space(80.0);
-                        ui.label(RichText::new(l(S::No_codes)).size(16.0).color(INK));
+                        ui.label(RichText::new(l(S::No_codes)).size(16.0).color(ink()));
                     });
                     return;
                 }
@@ -1262,6 +1571,7 @@ impl App {
                 ui.add_space(6.0);
                 ui.label(RichText::new("QR Code is a registered trademark of DENSO WAVE INCORPORATED in Japan and other countries.").small());
                 ui.label(RichText::new("Masukaba and the KoolHippo hippo are trademarks of KoolHippo LLC.").small());
+                ui.label(RichText::new("PayPal, Venmo and Cash App are trademarks of their owners. Masukaba is not affiliated with them.").small());
                 ui.horizontal(|ui| {
                     if ui.link("github.com/cybergorisrepo-cmyk/masukaba").clicked() {
                         open_url("https://github.com/cybergorisrepo-cmyk/masukaba");
@@ -1269,6 +1579,17 @@ impl App {
                 });
             });
             self.show_about = open;
+        }
+        if self.show_shortcuts {
+            let mut open = true;
+            egui::Window::new(l(S::Shortcuts))
+                .open(&mut open)
+                .collapsible(false)
+                .resizable(false)
+                .show(ctx, |ui| {
+                    ui.label(RichText::new(l(S::Shortcuts_text)).monospace());
+                });
+            self.show_shortcuts = open;
         }
         if self.show_licenses {
             let mut open = true;
@@ -1281,6 +1602,151 @@ impl App {
                     });
                 });
             self.show_licenses = open;
+        }
+    }
+
+    fn sync_theme(&mut self, ctx: &egui::Context) {
+        let want = match self.library.theme {
+            ThemeChoice::System => ctx.system_theme() == Some(egui::Theme::Dark),
+            ThemeChoice::Light => false,
+            ThemeChoice::Dark => true,
+        };
+        if self.applied_dark != Some(want) {
+            apply_theme(ctx, want);
+            self.applied_dark = Some(want);
+        }
+    }
+
+    /// Files dropped on the window: a CSV becomes a batch; a picture is scanned on the
+    /// Scan tab, becomes the logo on the Make tab, and elsewhere is scanned if it holds a
+    /// QR code (otherwise it becomes the logo).
+    fn handle_drops(&mut self, ctx: &egui::Context, now: f64) {
+        let files = ctx.input(|i| i.raw.dropped_files.clone());
+        for f in files {
+            let path = f.path().to_path_buf();
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
+            let ext = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+            let bytes = match std::fs::metadata(&path) {
+                Ok(m) if m.len() > 20 * 1024 * 1024 => None,
+                _ => f.bytes().ok(),
+            };
+            log::info!("dropped {name}");
+            let Some(bytes) = bytes else {
+                let m = self.s(S::E_drop);
+                self.say(m, false, now);
+                continue;
+            };
+            match ext.as_str() {
+                "csv" | "tsv" | "txt" if bytes.len() <= 5 * 1024 * 1024 => {
+                    self.batch_load_bytes(&bytes)
+                }
+                "png" | "jpg" | "jpeg" | "gif" | "bmp" | "webp" => {
+                    if self.tab == Tab::Scan {
+                        if !self.scan_bytes(ctx, &bytes) {
+                            let m = self.s(S::E_drop);
+                            self.say(m, false, now);
+                        }
+                        continue;
+                    }
+                    let has_code = self.tab != Tab::Make
+                        && core::load_logo(&bytes)
+                            .map(|img| !scan::find_codes(&img).is_empty())
+                            .unwrap_or(false);
+                    if has_code {
+                        self.scan_bytes(ctx, &bytes);
+                    } else {
+                        match core::normalize_logo(&bytes) {
+                            Ok(png) => {
+                                self.design.logo_png = Some(png);
+                                self.tab = Tab::Make;
+                                let m = self.s(S::Logo_added);
+                                self.say(m, true, now);
+                            }
+                            Err(_) => {
+                                let m = self.s(S::E_logo);
+                                self.say(m, false, now);
+                            }
+                        }
+                    }
+                }
+                _ => {
+                    let m = self.s(S::E_drop);
+                    self.say(m, false, now);
+                }
+            }
+        }
+    }
+
+    fn drop_overlay(&self, ctx: &egui::Context) {
+        if !ctx.input(|i| !i.raw.hovered_files.is_empty()) {
+            return;
+        }
+        let rect = ctx.content_rect();
+        #[allow(deprecated)]
+        let painter = ctx.layer_painter(egui::LayerId::new(
+            egui::Order::Foreground,
+            egui::Id::new("drop"),
+        ));
+        painter.rect_filled(rect, CornerRadius::ZERO, Color32::from_black_alpha(140));
+        painter.rect_stroke(
+            rect.shrink(16.0),
+            CornerRadius::same(24),
+            Stroke::new(3.0, AMBER),
+            egui::StrokeKind::Inside,
+        );
+        painter.text(
+            rect.center(),
+            egui::Align2::CENTER_CENTER,
+            self.s(S::Drop_here),
+            brand(22.0),
+            Color32::WHITE,
+        );
+    }
+
+    fn handle_shortcuts(&mut self, ctx: &egui::Context, now: f64) {
+        use egui::{Key, Modifiers};
+        let cmd = Modifiers::COMMAND;
+        let pressed = |m: Modifiers, k: Key| ctx.input_mut(|i| i.consume_key(m, k));
+        for (k, tab) in [
+            (Key::Num1, Tab::Make),
+            (Key::Num2, Tab::Print),
+            (Key::Num3, Tab::Batch),
+            (Key::Num4, Tab::Scan),
+            (Key::Num5, Tab::Codes),
+        ] {
+            if pressed(cmd, k) {
+                self.tab = tab;
+            }
+        }
+        if pressed(Modifiers::NONE, Key::F1) {
+            self.show_shortcuts = !self.show_shortcuts;
+        }
+        let ready = matches!(self.preview.as_ref().map(|p| &p.result), Some(Ok(_)));
+        if pressed(cmd, Key::S) && ready {
+            if self.tab == Tab::Print {
+                self.export_sheet(true, now);
+            } else {
+                self.export_png(now);
+            }
+        }
+        if pressed(cmd | Modifiers::SHIFT, Key::C) && ready {
+            self.copy_image(now);
+        }
+        if pressed(cmd, Key::D) && ready {
+            self.save_to_codes(now);
+        }
+        if pressed(cmd, Key::P) {
+            self.tab = Tab::Print;
+        }
+        if pressed(cmd, Key::O) {
+            match self.tab {
+                Tab::Batch => self.batch_open_csv(now),
+                Tab::Scan => self.scan_open(ctx, now),
+                _ => self.pick_logo(now),
+            }
         }
     }
 
@@ -1297,7 +1763,7 @@ impl App {
             .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -48.0])
             .show(ctx, |ui| {
                 egui::Frame::new()
-                    .fill(if ok { INK } else { WARN })
+                    .fill(if ok { ink() } else { warn() })
                     .corner_radius(CornerRadius::same(14))
                     .inner_margin(Margin::symmetric(18, 10))
                     .show(ui, |ui| {
@@ -1317,7 +1783,7 @@ impl App {
 
 /// Green check or amber "!" in a circle, then the message (drawn, so no emoji font needed).
 fn badge(ui: &mut Ui, ok: bool, msg: &str) {
-    let color = if ok { OK_GREEN } else { WARN };
+    let color = if ok { ok_green() } else { warn() };
     ui.horizontal(|ui| {
         let font = egui::FontId::proportional(16.0);
         let galley = ui
@@ -1368,6 +1834,9 @@ fn kind_label(k: Kind) -> S {
         Kind::Phone => S::Kind_phone,
         Kind::Sms => S::Kind_sms,
         Kind::Text => S::Kind_text,
+        Kind::Event => S::Kind_event,
+        Kind::Location => S::Kind_location,
+        Kind::Payment => S::Kind_payment,
     }
 }
 
@@ -1380,6 +1849,45 @@ fn payload_error(e: &PayloadError) -> S {
         PayloadError::WifiPasswordTooShort => S::E_wpa,
         PayloadError::WepKeyLength => S::E_wep,
         PayloadError::TooLong => S::E_long,
+        PayloadError::BadDate => S::E_date,
+        PayloadError::BadTime => S::E_time,
+        PayloadError::EndBeforeStart => S::E_end,
+        PayloadError::BadLocation => S::E_location,
+        PayloadError::BadHandle => S::E_handle,
+        PayloadError::BadAmount => S::E_amount,
+    }
+}
+
+/// Friendly text for a link warning.
+fn risk_text(lang: Lang, r: &Risk) -> String {
+    match r {
+        Risk::NotHttps => t(lang, S::R_https).into(),
+        Risk::IpAddress => t(lang, S::R_ip).into(),
+        Risk::LookAlikeLetters => t(lang, S::R_lookalike).into(),
+        Risk::ShortLink => t(lang, S::R_short).into(),
+        Risk::DynamicQrService => {
+            format!("{} {}", t(lang, S::R_dynamic), t(lang, S::R_dynamic_tip))
+        }
+        Risk::HiddenUser => t(lang, S::R_user).into(),
+        Risk::BrandLookAlike(b) => {
+            let name = match b.as_str() {
+                "paypal" => "PayPal",
+                "cashapp" => "Cash App",
+                "wellsfargo" => "Wells Fargo",
+                "bankofamerica" => "Bank of America",
+                "usps" => "USPS",
+                "irs" => "IRS",
+                "fedex" => "FedEx",
+                other => other,
+            };
+            let mut n = name.to_string();
+            if let Some(f) = n.get_mut(0..1) {
+                f.make_ascii_uppercase();
+            }
+            t(lang, S::R_brand).replace("{brand}", &n)
+        }
+        Risk::FileDownload => t(lang, S::R_file).into(),
+        Risk::OddScheme => t(lang, S::R_scheme).into(),
     }
 }
 

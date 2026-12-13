@@ -29,6 +29,15 @@ pub struct Design {
     pub logo_png: Option<Vec<u8>>,
 }
 
+/// Saved colors, dots and logo ("brand kit"), applied to any code in one click.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BrandKit {
+    pub name: String,
+    pub style: Style,
+    #[serde(default, with = "opt_b64", skip_serializing_if = "Option::is_none")]
+    pub logo_png: Option<Vec<u8>>,
+}
+
 impl Design {
     pub fn new(payload: Payload) -> Self {
         Design {

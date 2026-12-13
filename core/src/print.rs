@@ -174,7 +174,7 @@ fn draw_page(sheet: &Sheet, items: &[&Item]) -> RgbImage {
                     *rect,
                     &text,
                     item.code,
-                    (110.0, 56.0, 36.0),
+                    (150.0, 84.0, 44.0),
                     0.3,
                     4,
                     &c,
@@ -226,6 +226,12 @@ fn vertical(
     c: &Ink,
 ) {
     let (x, y0, w, h) = r;
+    // Small signs get relatively bigger text and code so they read from a distance.
+    let (fk, ck, rk) = if k < 1.0 {
+        (k * 1.45, 0.86, 2.2 * k)
+    } else {
+        (k, 0.78, 4.0)
+    };
     let margin = (0.75 * DPI * k) as i32;
     let cx = x + w / 2;
     let tw = w - 2 * margin;
@@ -234,17 +240,18 @@ fn vertical(
         page,
         t.headline,
         FONT_BOLD,
-        170.0 * k,
+        170.0 * fk,
         cx,
         y,
         tw,
         c.accent,
         3,
     );
-    let side = ((w as f32 - 2.0 * margin as f32) * 0.78) as i32;
-    let reserve = (4.0 * DPI * k) as i32;
+    let side = ((w as f32 - 2.0 * margin as f32) * ck) as i32;
+    let lines = t.details.len().max(1) as f32;
+    let reserve = (rk * DPI * (0.6 + 0.2 * lines.min(3.0))) as i32;
     let side = side.min(y0 + h - y - reserve).max((1.0 * DPI * k) as i32) as u32;
-    y += (0.35 * DPI * k) as i32;
+    y += (0.3 * DPI * k) as i32;
     paste_code(
         page,
         code,
@@ -252,9 +259,9 @@ fn vertical(
         y as u32,
         side,
     );
-    y += side as i32 + (0.35 * DPI * k) as i32;
+    y += side as i32 + (0.3 * DPI * k) as i32;
     for d in t.details {
-        y = text_block(page, d, FONT_SEMI, 84.0 * k, cx, y, tw, c.ink, 2);
+        y = text_block(page, d, FONT_SEMI, 84.0 * fk, cx, y, tw, c.ink, 2);
     }
     if !t.footer.is_empty() {
         let fy = y0 + h - margin - (60.0 * k) as i32;
@@ -262,7 +269,7 @@ fn vertical(
             page,
             t.footer,
             FONT_SEMI,
-            44.0 * k.max(0.7),
+            44.0 * fk.max(0.7),
             cx,
             fy.max(y),
             tw,
@@ -547,6 +554,7 @@ fn draw_block(
             if let Some(outline) = font.outline_glyph(g) {
                 let bb = outline.px_bounds();
                 outline.draw(|gx, gy, cov| {
+                    let cov = cov.clamp(0.0, 1.0);
                     let (x, y) = (bb.min.x as i32 + gx as i32, bb.min.y as i32 + gy as i32);
                     if x >= 0 && y >= 0 && (x as u32) < img.width() && (y as u32) < img.height() {
                         let u = img.get_pixel(x as u32, y as u32);
@@ -598,85 +606,117 @@ fn rect_outline(img: &mut RgbImage, x: i32, y: i32, w: i32, h: i32) {
     }
 }
 
-/// Minimal PDF: one full-page image per page (Flate-compressed RGB), exact paper size.
-pub fn pdf(pages: &[RgbImage], paper: Paper, title: &str) -> Vec<u8> {
-    let (wi, hi) = paper.inches();
-    let (wp, hp) = (wi * 72.0, hi * 72.0);
-    let mut out: Vec<u8> = Vec::new();
-    let mut offsets: Vec<usize> = Vec::new();
-    out.extend_from_slice(b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
-    let n = pages.len();
-    // Object numbers: 1 catalog, 2 pages, 3 info, then per page: page, content, image.
-    let obj = |out: &mut Vec<u8>, offsets: &mut Vec<usize>, body: &[u8]| {
-        offsets.push(out.len());
-        let id = offsets.len();
-        writeln!(out, "{id} 0 obj").unwrap();
-        out.extend_from_slice(body);
-        out.extend_from_slice(b"\nendobj\n");
-    };
-    obj(&mut out, &mut offsets, b"<< /Type /Catalog /Pages 2 0 R >>");
-    let kids: Vec<String> = (0..n).map(|i| format!("{} 0 R", 4 + i * 3)).collect();
-    obj(
-        &mut out,
-        &mut offsets,
-        format!("<< /Type /Pages /Kids [{}] /Count {n} >>", kids.join(" ")).as_bytes(),
-    );
-    let safe: String = title
-        .chars()
-        .filter(|c| c.is_ascii() && !"()\\".contains(*c))
-        .collect();
-    obj(
-        &mut out,
-        &mut offsets,
-        format!("<< /Title ({safe}) /Producer (Masukaba by KoolHippo LLC) >>").as_bytes(),
-    );
-    for (i, pg) in pages.iter().enumerate() {
-        let (pid, cid, iid) = (4 + i * 3, 5 + i * 3, 6 + i * 3);
-        debug_assert_eq!(offsets.len() + 1, pid);
-        obj(
-            &mut out,
-            &mut offsets,
-            format!(
-                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {wp:.2} {hp:.2}] /Contents {cid} 0 R /Resources << /XObject << /Im0 {iid} 0 R >> >> >>"
-            )
-            .as_bytes(),
-        );
-        let content = format!("q {wp:.2} 0 0 {hp:.2} 0 0 cm /Im0 Do Q");
-        obj(
-            &mut out,
-            &mut offsets,
-            format!(
-                "<< /Length {} >>\nstream\n{content}\nendstream",
-                content.len()
-            )
-            .as_bytes(),
-        );
+/// Builds a PDF one page at a time, compressing each page as it arrives so even a
+/// several-hundred-page batch never holds every full-size page in memory.
+pub struct PdfWriter {
+    pages: Vec<(u32, u32, Vec<u8>)>,
+}
+
+impl Default for PdfWriter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl PdfWriter {
+    pub fn new() -> Self {
+        PdfWriter { pages: Vec::new() }
+    }
+    pub fn add_page(&mut self, pg: &RgbImage) {
         let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
-        z.write_all(pg.as_raw()).unwrap();
-        let data = z.finish().unwrap();
-        let mut body = format!(
-            "<< /Type /XObject /Subtype /Image /Width {} /Height {} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length {} >>\nstream\n",
-            pg.width(),
-            pg.height(),
-            data.len()
+        z.write_all(pg.as_raw()).expect("in-memory write");
+        let data = z.finish().expect("in-memory write");
+        self.pages.push((pg.width(), pg.height(), data));
+    }
+    pub fn len(&self) -> usize {
+        self.pages.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.pages.is_empty()
+    }
+    /// Minimal PDF: one full-page image per page (Flate-compressed RGB), exact paper size.
+    pub fn finish(self, paper: Paper, title: &str) -> Vec<u8> {
+        let (wi, hi) = paper.inches();
+        let (wp, hp) = (wi * 72.0, hi * 72.0);
+        let mut out: Vec<u8> = Vec::new();
+        let mut offsets: Vec<usize> = Vec::new();
+        out.extend_from_slice(b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+        let n = self.pages.len();
+        // Object numbers: 1 catalog, 2 pages, 3 info, then per page: page, content, image.
+        let obj = |out: &mut Vec<u8>, offsets: &mut Vec<usize>, body: &[u8]| {
+            offsets.push(out.len());
+            let id = offsets.len();
+            writeln!(out, "{id} 0 obj").unwrap();
+            out.extend_from_slice(body);
+            out.extend_from_slice(b"\nendobj\n");
+        };
+        obj(&mut out, &mut offsets, b"<< /Type /Catalog /Pages 2 0 R >>");
+        let kids: Vec<String> = (0..n).map(|i| format!("{} 0 R", 4 + i * 3)).collect();
+        obj(
+            &mut out,
+            &mut offsets,
+            format!("<< /Type /Pages /Kids [{}] /Count {n} >>", kids.join(" ")).as_bytes(),
+        );
+        let safe: String = title
+            .chars()
+            .filter(|c| c.is_ascii() && !"()\\".contains(*c))
+            .collect();
+        obj(
+            &mut out,
+            &mut offsets,
+            format!("<< /Title ({safe}) /Producer (Masukaba by KoolHippo LLC) >>").as_bytes(),
+        );
+        for (i, (pw, ph, data)) in self.pages.iter().enumerate() {
+            let (cid, iid) = (5 + i * 3, 6 + i * 3);
+            obj(
+                &mut out,
+                &mut offsets,
+                format!(
+                    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {wp:.2} {hp:.2}] /Contents {cid} 0 R /Resources << /XObject << /Im0 {iid} 0 R >> >> >>"
+                )
+                .as_bytes(),
+            );
+            let content = format!("q {wp:.2} 0 0 {hp:.2} 0 0 cm /Im0 Do Q");
+            obj(
+                &mut out,
+                &mut offsets,
+                format!(
+                    "<< /Length {} >>\nstream\n{content}\nendstream",
+                    content.len()
+                )
+                .as_bytes(),
+            );
+            let mut body = format!(
+                "<< /Type /XObject /Subtype /Image /Width {pw} /Height {ph} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length {} >>\nstream\n",
+                data.len()
+            )
+            .into_bytes();
+            body.extend_from_slice(data);
+            body.extend_from_slice(b"\nendstream");
+            obj(&mut out, &mut offsets, &body);
+        }
+        let xref = out.len();
+        write!(out, "xref\n0 {}\n0000000000 65535 f \n", offsets.len() + 1).unwrap();
+        for o in &offsets {
+            writeln!(out, "{o:010} 00000 n ").unwrap();
+        }
+        write!(
+            out,
+            "trailer\n<< /Size {} /Root 1 0 R /Info 3 0 R >>\nstartxref\n{xref}\n%%EOF\n",
+            offsets.len() + 1
         )
-        .into_bytes();
-        body.extend_from_slice(&data);
-        body.extend_from_slice(b"\nendstream");
-        obj(&mut out, &mut offsets, &body);
+        .unwrap();
+        out
     }
-    let xref = out.len();
-    write!(out, "xref\n0 {}\n0000000000 65535 f \n", offsets.len() + 1).unwrap();
-    for o in &offsets {
-        writeln!(out, "{o:010} 00000 n ").unwrap();
+}
+
+/// Minimal PDF from finished pages.
+pub fn pdf(pages: &[RgbImage], paper: Paper, title: &str) -> Vec<u8> {
+    let mut w = PdfWriter::new();
+    for p in pages {
+        w.add_page(p);
     }
-    write!(
-        out,
-        "trailer\n<< /Size {} /Root 1 0 R /Info 3 0 R >>\nstartxref\n{xref}\n%%EOF\n",
-        offsets.len() + 1
-    )
-    .unwrap();
-    out
+    w.finish(paper, title)
 }
 
 /// The size (px) to render the code at for a template, so it is never scaled up.

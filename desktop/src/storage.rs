@@ -3,7 +3,7 @@
 //! written atomically with a backup so a crash or power cut can't eat it.
 
 use crate::i18n::Lang;
-use masukaba_core::Design;
+use masukaba_core::{BrandKit, Design};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -34,6 +34,18 @@ pub struct Library {
     /// Last folder used in a save dialog.
     #[serde(default)]
     pub last_dir: Option<PathBuf>,
+    #[serde(default)]
+    pub kits: Vec<BrandKit>,
+    #[serde(default)]
+    pub theme: ThemeChoice,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ThemeChoice {
+    #[default]
+    System,
+    Light,
+    Dark,
 }
 
 impl Default for Library {
@@ -43,6 +55,8 @@ impl Default for Library {
             lang: None,
             codes: Vec::new(),
             last_dir: None,
+            kits: Vec::new(),
+            theme: ThemeChoice::System,
         }
     }
 }
