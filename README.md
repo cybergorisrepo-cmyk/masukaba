@@ -3,7 +3,7 @@
 # Masukaba
 
 **Free QR codes that never expire.** For Windows, Mac, Linux and Android. Made by
-KoolHippo LLC and given to the community as open source.
+[KoolHippo LLC](https://koolhippo.com/open-source) and given to the community as open source.
 
 **[⬇ Download Masukaba](https://cybergorisrepo-cmyk.github.io/masukaba/)** (picks the right file for your computer, with simple first-open steps) ·
 **[📖 Quick guide](docs/GUIDE.md)** (Wi-Fi signs, menus, reviews, batch, checking a code)
@@ -139,3 +139,10 @@ trademarks of their owners; Masukaba only makes codes that open their public
 pages and is not affiliated with them.
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
+## More from KoolHippo
+
+Masukaba is one of KoolHippo's open-source tools. See them all at
+[koolhippo.com/open-source](https://koolhippo.com/open-source), including
+[CryptoLab](https://github.com/cybergorisrepo-cmyk/cryptolab), a free desktop app for
+learning how encryption works by building and breaking it.
