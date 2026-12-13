@@ -499,7 +499,7 @@ fun MasukabaApp(incoming: Incoming? = null, onIncomingUsed: () -> Unit = {}) {
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = CardBg),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(painterResource(R.mipmap.ic_launcher), null, Modifier.size(36.dp))
+                        Image(painterResource(R.drawable.masukaba_logo), null, Modifier.size(36.dp))
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text("Masukaba", color = Amber, fontWeight = FontWeight.Bold, fontSize = 21.sp)

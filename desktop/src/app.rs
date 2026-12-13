@@ -683,6 +683,23 @@ fn markdown_view(ui: &mut Ui, md: &str) {
             continue;
         }
         let plain = t.replace("**", "").replace('`', "");
+        // Tables: "| a | b |" rows become "a  ·  b"; the "|---|" divider is dropped.
+        if plain.trim_start().starts_with('|') {
+            let cells: Vec<&str> = plain
+                .trim()
+                .trim_matches('|')
+                .split('|')
+                .map(str::trim)
+                .collect();
+            if cells
+                .iter()
+                .all(|c| c.chars().all(|ch| ch == '-' || ch == ':'))
+            {
+                continue;
+            }
+            ui.label(RichText::new(cells.join("  ·  ")).size(12.5).color(ink()));
+            continue;
+        }
         if let Some(h) = plain.strip_prefix("### ") {
             ui.add_space(4.0);
             ui.label(RichText::new(h).strong().size(14.0).color(ink()));
@@ -1276,11 +1293,14 @@ impl App {
             });
         }
         ui.horizontal(|ui| {
-            let name_box = ui.add(
-                egui::TextEdit::singleline(&mut self.kit_name)
-                    .hint_text(l(S::Kit_name))
-                    .desired_width(170.0),
-            );
+            let name_label = ui.label(RichText::new(l(S::Kit_name)).color(ink()));
+            let name_box = ui
+                .add(
+                    egui::TextEdit::singleline(&mut self.kit_name)
+                        .hint_text(l(S::Kit_name))
+                        .desired_width(130.0),
+                )
+                .labelled_by(name_label.id);
             let enter = name_box.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             if ui.button(l(S::Kit_save)).clicked() || enter {
                 let name = if self.kit_name.trim().is_empty() {

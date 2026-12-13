@@ -2,7 +2,7 @@
 //! inside, and point out links that deserve a second look. Fully offline.
 
 use super::*;
-use masukaba_core::inspect::{inspect, Inspected};
+use masukaba_core::inspect::{inspect, Inspected, Risk};
 
 #[derive(Default)]
 pub struct ScanState {
@@ -234,7 +234,9 @@ impl App {
                                     }
                                 }
                                 ui.horizontal(|ui| {
+                                    // Never offer to copy a code that shows signs of a trick.
                                     if r.payload.is_some()
+                                        && !r.risks.iter().any(Risk::tricky)
                                         && ui.add(primary(l(S::Make_copy))).clicked()
                                     {
                                         make = Some(i);

@@ -29,6 +29,17 @@ pub enum Risk {
     OddScheme,
 }
 
+impl Risk {
+    /// Signs of a trick (as opposed to "can expire" or "not https"). The app never
+    /// offers to copy a code that shows one.
+    pub fn tricky(&self) -> bool {
+        !matches!(
+            self,
+            Risk::ShortLink | Risk::DynamicQrService | Risk::NotHttps
+        )
+    }
+}
+
 /// What a scanned code contains, ready to show.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Inspected {
@@ -573,6 +584,8 @@ mod tests {
         assert!(link_risks("https://x.example/setup.exe").contains(&Risk::FileDownload));
         assert!(link_risks("https://shop.example.co.uk/a.zip?x=1").contains(&Risk::FileDownload));
         assert_eq!(registrable("a.b.example.co.uk"), "example.co.uk");
+        assert!(Risk::BrandLookAlike("paypal".into()).tricky());
+        assert!(!Risk::DynamicQrService.tricky() && !Risk::ShortLink.tricky());
     }
 
     #[test]
