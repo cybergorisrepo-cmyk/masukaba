@@ -17,10 +17,24 @@ data class Design(
     fun logoBytes(): ByteArray? = logoPng?.let { runCatching { java.util.Base64.getDecoder().decode(it) }.getOrNull() }
 }
 
+/** Saved colors, dots and logo, applied in one tap. [logoPng] is base64 PNG. */
+@Serializable
+data class BrandKit(
+    val name: String = "",
+    val style: Style = Style(),
+    val logoPng: String? = null,
+) {
+    fun logoBytes(): ByteArray? = logoPng?.let { runCatching { java.util.Base64.getDecoder().decode(it) }.getOrNull() }
+}
+
+enum class ThemeChoice { SYSTEM, LIGHT, DARK }
+
 @Serializable
 data class Library(
     val schema: Int = SCHEMA,
     val codes: List<Design> = emptyList(),
+    val kits: List<BrandKit> = emptyList(),
+    val theme: ThemeChoice = ThemeChoice.SYSTEM,
 ) {
     companion object {
         const val SCHEMA = 1

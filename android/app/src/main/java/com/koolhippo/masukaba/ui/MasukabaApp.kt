@@ -8,7 +8,22 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material3.AssistChip
+import com.koolhippo.masukaba.core.Batch
+import com.koolhippo.masukaba.core.BrandKit
+import com.koolhippo.masukaba.core.PayApp
+import com.koolhippo.masukaba.core.Risk
+import com.koolhippo.masukaba.core.ThemeChoice
+import com.koolhippo.masukaba.core.eps
+import com.koolhippo.masukaba.core.linkRisks
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -124,7 +139,7 @@ import java.io.File
 private const val TAG = "Masukaba"
 private const val PREVIEW_PX = 720
 
-enum class Tab { MAKE, PRINT, CODES }
+enum class Tab { MAKE, PRINT, BATCH, SCAN, CODES }
 
 fun Pixels.toBitmap(): Bitmap = Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888)
 
@@ -165,6 +180,9 @@ fun kindLabel(k: Kind) = stringResource(
         Kind.PHONE -> R.string.kind_phone
         Kind.SMS -> R.string.kind_sms
         Kind.TEXT -> R.string.kind_text
+        Kind.EVENT -> R.string.kind_event
+        Kind.LOCATION -> R.string.kind_location
+        Kind.PAYMENT -> R.string.kind_payment
     },
 )
 
@@ -176,6 +194,12 @@ fun errorText(e: PayloadError) = when (e) {
     PayloadError.WIFI_PASSWORD_TOO_SHORT -> R.string.e_wpa
     PayloadError.WEP_KEY_LENGTH -> R.string.e_wep
     PayloadError.TOO_LONG -> R.string.e_long
+    PayloadError.BAD_DATE -> R.string.e_date
+    PayloadError.BAD_TIME -> R.string.e_time
+    PayloadError.END_BEFORE_START -> R.string.e_end
+    PayloadError.BAD_LOCATION -> R.string.e_location
+    PayloadError.BAD_HANDLE -> R.string.e_handle
+    PayloadError.BAD_AMOUNT -> R.string.e_amount
 }
 
 fun headlineFor(ctx: Context, p: Payload) = ctx.getString(
@@ -187,6 +211,9 @@ fun headlineFor(ctx: Context, p: Payload) = ctx.getString(
         Kind.EMAIL -> R.string.h_email
         Kind.PHONE -> R.string.h_phone
         Kind.SMS -> R.string.h_sms
+        Kind.EVENT -> R.string.h_event
+        Kind.LOCATION -> R.string.h_location
+        Kind.PAYMENT -> R.string.h_payment
     },
 )
 
@@ -196,19 +223,56 @@ fun detailsFor(ctx: Context, p: Payload): String = when (p.kind) {
         if (p.security != WifiSecurity.OPEN && p.password.isNotEmpty()) append('\n').append(ctx.getString(R.string.f_password)).append(": ").append(p.password)
     }
     Kind.CONTACT -> listOf(p.name, p.org).filter { it.isNotBlank() }.joinToString("\n")
+    Kind.EVENT -> listOf(p.eventTitle, listOf(p.startDate, p.startTime).filter { it.isNotBlank() }.joinToString(" "), p.location)
+        .filter { it.isNotBlank() }.joinToString("\n")
+    Kind.LOCATION -> p.address.ifBlank { "${p.lat}, ${p.lng}" }
+    Kind.PAYMENT -> p.payApp.label + " · " + p.handle.trim() + if (p.payApp.takesAmount && p.amount.isNotBlank()) " · ${p.amount.trim()}" else ""
     Kind.TEXT -> ""
     else -> p.summary()
 }
 
+/** Link warnings for the code being made (links, review links). */
+fun makeRisks(p: Payload, built: Built?): List<Risk> =
+    if (built != null && (p.kind == Kind.LINK || p.kind == Kind.REVIEW)) linkRisks(built.text) else emptyList()
+
+/** Something another app shared to Masukaba. */
+sealed class Incoming {
+    data class Text(val text: String) : Incoming()
+    data class Picture(val uri: Uri) : Incoming()
+    data class Csv(val uri: Uri) : Incoming()
+}
+
+private fun readText(ctx: Context, uri: Uri): String? = runCatching {
+    // Reads at most 2 MB: a CSV of 500 codes is far smaller, and a huge file can't stall the app.
+    ctx.contentResolver.openInputStream(uri)?.use { s ->
+        val buf = java.io.ByteArrayOutputStream()
+        val chunk = ByteArray(64 * 1024)
+        while (buf.size() < 2_000_000) {
+            val n = s.read(chunk)
+            if (n < 0) break
+            buf.write(chunk, 0, minOf(n, 2_000_000 - buf.size()))
+        }
+        buf.toString("UTF-8")
+    }
+}.getOrNull()
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MasukabaApp() {
+fun MasukabaApp(incoming: Incoming? = null, onIncomingUsed: () -> Unit = {}) {
     val ctx = LocalContext.current
     val res = LocalResources.current
     val scope = rememberCoroutineScope()
     val snack = remember { SnackbarHostState() }
     val store = remember { Store(ctx.filesDir) }
     val codes = remember { mutableStateListOf<Design>() }
+    val kits = remember { mutableStateListOf<BrandKit>() }
+    var theme by remember { mutableStateOf(ThemeChoice.SYSTEM) }
+    var batchText by remember { mutableStateOf("") }
+    var batchRows by remember { mutableStateOf<List<Batch.Row>>(emptyList()) }
+    var batchOpts by remember { mutableStateOf(BatchOptions(paper = if (java.util.Locale.getDefault().country in setOf("US", "CA", "MX", "PH")) Paper.LETTER else Paper.A4)) }
+    var batchProgress by remember { mutableStateOf<BatchProgress?>(null) }
+    var scan by remember { mutableStateOf<ScanResult?>(null) }
+    var scanBusy by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf(Tab.MAKE) }
     var payload by remember { mutableStateOf(Payload()) }
     var style by remember { mutableStateOf(Style()) }
@@ -222,13 +286,19 @@ fun MasukabaApp() {
 
     fun say(id: Int) = scope.launch { snack.showSnackbar(res.getString(id)) }
     fun persist() = scope.launch(Dispatchers.IO) {
-        runCatching { store.save(Library(codes = codes.toList())) }.onFailure { Log.e(TAG, "save", it); say(R.string.e_save) }
+        runCatching { store.save(Library(codes = codes.toList(), kits = kits.toList(), theme = theme)) }.onFailure { Log.e(TAG, "save", it); say(R.string.e_save) }
     }
 
     LaunchedEffect(Unit) {
         val (lib, note) = withContext(Dispatchers.IO) { store.load() }
         note?.let { Log.w(TAG, "library: $it") }
         codes.clear(); codes.addAll(lib.codes)
+        kits.clear(); kits.addAll(lib.kits)
+        theme = lib.theme
+    }
+    LaunchedEffect(batchText) {
+        delay(250)
+        batchRows = withContext(Dispatchers.Default) { Batch.parse(batchText) }
     }
     // Rebuild the preview shortly after the person stops typing.
     LaunchedEffect(payload, style, logoPng) {
@@ -277,6 +347,99 @@ fun MasukabaApp() {
         }
     }
 
+    val saveEps = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/postscript")) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        val b = preview.built ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { ctx.contentResolver.openOutputStream(uri)?.use { it.write(eps(b.matrix, style, logoPixels(logoPng)).toByteArray()) } != null }.getOrDefault(false)
+            }
+            say(if (ok) R.string.saved else R.string.e_save)
+        }
+    }
+    fun scanPicture(uri: Uri) {
+        scanBusy = true
+        tab = Tab.SCAN
+        scope.launch {
+            val (bmp, found) = withContext(Dispatchers.Default) {
+                runCatching { scanUri(ctx, uri) }.onFailure { Log.w(TAG, "scan", it) }.getOrDefault(null to null)
+            }
+            scanBusy = false
+            if (bmp == null) { say(R.string.e_open); return@launch }
+            scan = ScanResult(bmp.asImageBitmap(), found)
+        }
+    }
+    fun openCsv(uri: Uri) = scope.launch {
+        val t = withContext(Dispatchers.IO) { readText(ctx, uri) }
+        if (t == null) say(R.string.e_open) else { batchText = t; tab = Tab.BATCH }
+    }
+    val pickScan = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) scanPicture(uri) }
+    val pickCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) openCsv(uri) }
+    fun goodRows() = batchRows.mapNotNull { r -> r.payload?.let { r.label to it } }
+    val saveZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        val rows = goodRows()
+        val st = style
+        val logo = logoPng
+        batchProgress = BatchProgress(0, rows.size)
+        scope.launch {
+            val ok = withContext(Dispatchers.Default) {
+                runCatching {
+                    val lp = logoPixels(logo)
+                    ctx.contentResolver.openOutputStream(uri)?.use { out ->
+                        java.util.zip.ZipOutputStream(out).use { z ->
+                            for ((i, row) in rows.withIndex()) {
+                                val b = build(row.second, st, 1200, lp)
+                                z.putNextEntry(java.util.zip.ZipEntry(Batch.fileName(i, row.first, "png"))); z.write(b.pixels.toBitmap().pngBytes()); z.closeEntry()
+                                z.putNextEntry(java.util.zip.ZipEntry(Batch.fileName(i, row.first, "svg"))); z.write(svg(b.matrix, st, logo).toByteArray()); z.closeEntry()
+                                withContext(Dispatchers.Main) { batchProgress = BatchProgress(i + 1, rows.size) }
+                            }
+                        }
+                    } != null
+                }.onFailure { Log.e(TAG, "zip", it) }.getOrDefault(false)
+            }
+            batchProgress = null
+            say(if (ok) R.string.saved else R.string.e_save)
+        }
+    }
+    val savePdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        val rows = goodRows()
+        val st = style
+        val logo = logoPng
+        val o = batchOpts
+        batchProgress = BatchProgress(0, rows.size)
+        scope.launch {
+            val ok = withContext(Dispatchers.Default) {
+                runCatching {
+                    val lp = logoPixels(logo)
+                    val px = codePx(o.template, o.paper, 200)
+                    val sh = Sheet(template = o.template, paper = o.paper, guides = true)
+                    ctx.contentResolver.openOutputStream(uri)?.use { out ->
+                        writeBatchPdf(sh, rows.size, { i ->
+                            Item(build(rows[i].second, st, px, lp).pixels.toBitmap(), headline = if (o.labels) rows[i].first else "", details = emptyList())
+                        }, out) { n -> scope.launch(Dispatchers.Main) { batchProgress = BatchProgress(n, rows.size) } }
+                    } != null
+                }.onFailure { Log.e(TAG, "pdf", it) }.getOrDefault(false)
+            }
+            batchProgress = null
+            say(if (ok) R.string.saved else R.string.e_save)
+        }
+    }
+    LaunchedEffect(incoming) {
+        when (val inc = incoming ?: return@LaunchedEffect) {
+            is Incoming.Picture -> scanPicture(inc.uri)
+            is Incoming.Csv -> openCsv(inc.uri)
+            is Incoming.Text -> {
+                val lines = inc.text.lines().filter { it.isNotBlank() }
+                if (lines.size > 1) { batchText = inc.text; tab = Tab.BATCH } else if (lines.size == 1) {
+                    payload = Batch.guess(lines[0]); editingId = null; sheetEdited = false; tab = Tab.MAKE
+                }
+            }
+        }
+        onIncomingUsed()
+    }
+
     fun fileStem(): String {
         val s = payload.summary().lowercase().map { if (it.isLetterOrDigit()) it else '-' }.joinToString("")
             .split('-').filter { it.isNotEmpty() }.take(5).joinToString("-")
@@ -310,24 +473,30 @@ fun MasukabaApp() {
         val page = withContext(Dispatchers.Default) {
             runCatching {
                 val dpi = 200
-                val codePx = when (sheet.template) {
-                    Template.SIGN -> (sheet.paper.wIn * dpi * 0.7f).toInt()
-                    Template.TABLE_TENT -> (sheet.paper.wIn * dpi * 0.45f).toInt()
-                    Template.CARDS -> (1.7f * dpi).toInt()
-                    Template.STICKERS -> (1.5f * dpi).toInt()
-                }
-                drawSheet(sheet, build(payload, style, codePx, logoPixels(logoPng)).pixels.toBitmap(), dpi)
+                drawSheet(sheet, build(payload, style, codePx(sheet.template, sheet.paper, dpi), logoPixels(logoPng)).pixels.toBitmap(), dpi)
             }.getOrNull()
         } ?: run { say(R.string.e_save); return@launch }
         PrintHelper(ctx).apply { scaleMode = PrintHelper.SCALE_MODE_FIT }.printBitmap("Masukaba ${fileStem()}", page)
     }
 
+    val dark = when (theme) {
+        ThemeChoice.SYSTEM -> isSystemInDarkTheme()
+        ThemeChoice.LIGHT -> false
+        ThemeChoice.DARK -> true
+    }
+    LaunchedEffect(dark) {
+        (ctx as? ComponentActivity)?.enableEdgeToEdge(
+            statusBarStyle = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+        )
+    }
+    MasukabaTheme(dark) {
     Scaffold(
         containerColor = PaperBg,
         snackbarHost = { SnackbarHost(snack) },
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = CardBg),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(painterResource(R.mipmap.ic_launcher), null, Modifier.size(36.dp))
@@ -344,13 +513,18 @@ fun MasukabaApp() {
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = Color.White) {
+            NavigationBar(containerColor = CardBg) {
                 for ((t, icon, label) in listOf(
                     Triple(Tab.MAKE, Icons.Rounded.QrCode2, R.string.tab_make),
                     Triple(Tab.PRINT, Icons.Rounded.Print, R.string.tab_print),
+                    Triple(Tab.BATCH, Icons.Rounded.GridView, R.string.tab_batch),
+                    Triple(Tab.SCAN, Icons.Rounded.DocumentScanner, R.string.tab_scan),
                     Triple(Tab.CODES, Icons.Rounded.Bookmarks, R.string.tab_codes),
                 )) {
-                    NavigationBarItem(selected = tab == t, onClick = { tab = t }, icon = { Icon(icon, null) }, label = { Text(stringResource(label)) })
+                    NavigationBarItem(
+                        selected = tab == t, onClick = { tab = t }, icon = { Icon(icon, null) },
+                        label = { Text(stringResource(label), maxLines = 1, fontSize = 11.sp) },
+                    )
                 }
             }
         },
@@ -362,6 +536,15 @@ fun MasukabaApp() {
                     onAddLogo = { pickLogo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     onRemoveLogo = { logoPng = null }, preview = preview,
                     onSavePng = { savePng.launch("${fileStem()}.png") }, onSaveSvg = { saveSvg.launch("${fileStem()}.svg") },
+                    onSaveEps = { saveEps.launch("${fileStem()}.eps") },
+                    kits = kits,
+                    onApplyKit = { k -> style = k.style; logoPng = k.logoBytes() },
+                    onSaveKit = { name ->
+                        kits.removeAll { it.name == name }
+                        kits.add(BrandKit(name, style, logoPng?.let { java.util.Base64.getEncoder().encodeToString(it) }))
+                        persist(); say(R.string.saved)
+                    },
+                    onDeleteKit = { k -> kits.remove(k); persist() },
                     onShare = { share() }, onSaveToCodes = { saveToCodes() }, onPrint = { tab = Tab.PRINT },
                 )
                 Tab.PRINT -> PrintScreen(
@@ -369,6 +552,17 @@ fun MasukabaApp() {
                     onSheet = { sheet = it; sheetEdited = true },
                     onDetails = { detailsText = it; sheetEdited = true; sheet = sheet.copy(details = it.lines().filter { l -> l.isNotBlank() }) },
                     preview = preview, onPrint = { printSheet() }, onMake = { tab = Tab.MAKE },
+                )
+                Tab.BATCH -> BatchScreen(
+                    batchText, { batchText = it }, batchRows, batchOpts, { batchOpts = it }, batchProgress,
+                    onOpenCsv = { pickCsv.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel")) },
+                    onZip = { saveZip.launch("masukaba-codes.zip") },
+                    onPdf = { savePdf.launch("masukaba-sheets.pdf") },
+                )
+                Tab.SCAN -> ScanScreen(
+                    scan, scanBusy,
+                    onPick = { pickScan.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    onMakeCopy = { p -> payload = p; editingId = null; sheetEdited = false; tab = Tab.MAKE },
                 )
                 Tab.CODES -> CodesScreen(
                     codes,
@@ -380,21 +574,22 @@ fun MasukabaApp() {
             }
         }
     }
-    if (showSettings) SettingsDialog { showSettings = false }
+    if (showSettings) SettingsDialog(theme, { theme = it; persist() }) { showSettings = false }
+    }
 }
 
 @Composable
-private fun Section(content: @Composable () -> Unit) {
+internal fun Section(content: @Composable () -> Unit) {
     Card(
         Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = CardBg),
         shape = RoundedCornerShape(18.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF0E4CC)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, LineC),
     ) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() } }
 }
 
 @Composable
-private fun Field(label: Int, value: String, onChange: (String) -> Unit, hint: String = "", multi: Boolean = false, type: KeyboardType = KeyboardType.Text) {
+internal fun Field(label: Int, value: String, onChange: (String) -> Unit, hint: String = "", multi: Boolean = false, type: KeyboardType = KeyboardType.Text) {
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(stringResource(label)) },
         placeholder = if (hint.isEmpty()) null else ({ Text(hint) }),
@@ -409,6 +604,8 @@ fun MakeScreen(
     p: Payload, onPayload: (Payload) -> Unit, style: Style, onStyle: (Style) -> Unit, hasLogo: Boolean,
     onAddLogo: () -> Unit, onRemoveLogo: () -> Unit, preview: Preview,
     onSavePng: () -> Unit, onSaveSvg: () -> Unit, onShare: () -> Unit, onSaveToCodes: () -> Unit, onPrint: () -> Unit,
+    onSaveEps: () -> Unit = {}, kits: List<BrandKit> = emptyList(), onApplyKit: (BrandKit) -> Unit = {},
+    onSaveKit: (String) -> Unit = {}, onDeleteKit: (BrandKit) -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Section {
@@ -452,13 +649,39 @@ fun MakeScreen(
                     Field(R.string.f_body, p.message, { onPayload(p.copy(message = it)) }, multi = true)
                 }
                 Kind.TEXT -> Field(R.string.f_text, p.text, { onPayload(p.copy(text = it)) }, multi = true)
+                Kind.EVENT -> {
+                    Field(R.string.f_event_title, p.eventTitle, { onPayload(p.copy(eventTitle = it)) }, "Holiday open house")
+                    Field(R.string.f_start_date, p.startDate, { onPayload(p.copy(startDate = it)) }, "2026-12-20")
+                    Field(R.string.f_start_time, p.startTime, { onPayload(p.copy(startTime = it)) }, "18:00")
+                    Field(R.string.f_end_date, p.endDate, { onPayload(p.copy(endDate = it)) })
+                    Field(R.string.f_end_time, p.endTime, { onPayload(p.copy(endTime = it)) }, "20:00")
+                    Field(R.string.f_place, p.location, { onPayload(p.copy(location = it)) })
+                    Field(R.string.f_note, p.note, { onPayload(p.copy(note = it)) }, multi = true)
+                }
+                Kind.LOCATION -> {
+                    Field(R.string.f_address, p.address, { onPayload(p.copy(address = it)) }, "123 Main St, Birmingham, AL")
+                    Text(stringResource(R.string.f_or_coords), fontSize = 13.sp, color = Ink)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f)) { Field(R.string.f_lat, p.lat, { onPayload(p.copy(lat = it)) }, "33.5186", type = KeyboardType.Decimal) }
+                        Box(Modifier.weight(1f)) { Field(R.string.f_lng, p.lng, { onPayload(p.copy(lng = it)) }, "-86.8104", type = KeyboardType.Decimal) }
+                    }
+                }
+                Kind.PAYMENT -> {
+                    Text(stringResource(R.string.f_pay_app), fontWeight = FontWeight.SemiBold, color = Ink)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (a in PayApp.entries) FilterChip(selected = p.payApp == a, onClick = { onPayload(p.copy(payApp = a)) }, label = { Text(a.label) })
+                    }
+                    Field(R.string.f_handle, p.handle, { onPayload(p.copy(handle = it)) }, if (p.payApp == PayApp.CASHAPP) "\$yourshop" else "yourshop")
+                    if (p.payApp.takesAmount) Field(R.string.f_amount, p.amount, { onPayload(p.copy(amount = it)) }, "12.50", type = KeyboardType.Decimal)
+                    Text(stringResource(R.string.pay_note), fontSize = 12.sp, color = Ink)
+                }
             }
         }
 
         // Preview
         Section {
             Box(
-                Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(Color(0xFFEEE9DF)).padding(12.dp),
+                Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(PreviewBg).padding(12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 val img = preview.image
@@ -483,17 +706,47 @@ fun MakeScreen(
                     }), color = Warn, fontSize = 13.sp)
                 }
             }
+            RiskBox(makeRisks(p, preview.built))
             val enabled = preview.built?.scan == Scan.OK
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Button(onClick = onShare, enabled = enabled) { Text(stringResource(R.string.share)) }
                 OutlinedButton(onClick = onSavePng, enabled = enabled) { Text(stringResource(R.string.save_png)) }
                 OutlinedButton(onClick = onSaveSvg, enabled = enabled) { Text(stringResource(R.string.save_svg)) }
+                OutlinedButton(onClick = onSaveEps, enabled = enabled) { Text(stringResource(R.string.save_eps)) }
                 OutlinedButton(onClick = onSaveToCodes, enabled = enabled) { Text(stringResource(R.string.save_to_codes)) }
                 OutlinedButton(onClick = onPrint, enabled = enabled) { Text(stringResource(R.string.tab_print)) }
             }
         }
 
         // Style
+        Section {
+            Text(stringResource(R.string.brand_kit), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink)
+            Text(stringResource(R.string.kit_hint), fontSize = 13.sp, color = Ink)
+            var kitName by remember { mutableStateOf("") }
+            var kitMenu by remember { mutableStateOf<BrandKit?>(null) }
+            if (kits.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (k in kits) {
+                    FilterChip(
+                        selected = k.style == style, onClick = { onApplyKit(k) }, label = { Text(k.name) },
+                        trailingIcon = {
+                            Icon(Icons.Rounded.Close, stringResource(R.string.delete_kit), Modifier.size(18.dp).clickable { kitMenu = k })
+                        },
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(kitName, { kitName = it.take(40) }, label = { Text(stringResource(R.string.kit_name)) }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedButton(onClick = { onSaveKit(kitName.trim()); kitName = "" }, enabled = kitName.isNotBlank()) { Text(stringResource(R.string.kit_save)) }
+            }
+            kitMenu?.let { k ->
+                AlertDialog(
+                    onDismissRequest = { kitMenu = null },
+                    text = { Text(stringResource(R.string.delete_kit) + ": " + k.name) },
+                    confirmButton = { TextButton(onClick = { onDeleteKit(k); kitMenu = null }) { Text(stringResource(R.string.delete)) } },
+                    dismissButton = { TextButton(onClick = { kitMenu = null }) { Text(stringResource(R.string.cancel)) } },
+                )
+            }
+        }
         Section {
             Text(stringResource(R.string.style), fontWeight = FontWeight.Bold, fontSize = 18.sp)
             Text(stringResource(R.string.code_color))
@@ -557,8 +810,15 @@ fun PrintScreen(
         Section {
             Text(stringResource(R.string.template), fontWeight = FontWeight.SemiBold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for ((t, l) in listOf(Template.SIGN to R.string.t_sign, Template.TABLE_TENT to R.string.t_tent, Template.CARDS to R.string.t_cards, Template.STICKERS to R.string.t_stickers)) {
-                    FilterChip(selected = sheet.template == t, onClick = { onSheet(sheet.copy(template = t)) }, label = { Text(stringResource(l)) })
+                for (t in Template.entries) {
+                    FilterChip(selected = sheet.template == t, onClick = { onSheet(sheet.copy(template = t)) }, label = { Text(templateLabel(t)) })
+                }
+            }
+            Text(stringResource(R.string.wording), fontWeight = FontWeight.SemiBold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for ((label, head) in listOf(R.string.w_menu to R.string.h_menu, R.string.w_follow to R.string.h_follow, R.string.kind_review to R.string.h_review, R.string.kind_wifi to R.string.h_wifi)) {
+                    val h = stringResource(head)
+                    AssistChip(onClick = { onSheet(sheet.copy(headline = h)) }, label = { Text(stringResource(label)) })
                 }
             }
             Text(stringResource(R.string.paper), fontWeight = FontWeight.SemiBold)
@@ -614,7 +874,7 @@ fun CodesScreen(codes: List<Design>, onOpen: (Design) -> Unit, onDelete: (Design
             }
             Section {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFEEE9DF))) {
+                    Box(Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)).background(PreviewBg)) {
                         thumb?.let { Image(it, null, Modifier.fillMaxSize().padding(4.dp)) }
                     }
                     Spacer(Modifier.width(12.dp))
@@ -648,7 +908,7 @@ fun feedbackIntent(like: Boolean): Intent {
 }
 
 @Composable
-fun SettingsDialog(onClose: () -> Unit) {
+fun SettingsDialog(theme: ThemeChoice, onTheme: (ThemeChoice) -> Unit, onClose: () -> Unit) {
     val ctx = LocalContext.current
     var licenses by remember { mutableStateOf(false) }
     AlertDialog(
@@ -661,6 +921,13 @@ fun SettingsDialog(onClose: () -> Unit) {
                     Text(LocalResources.current.openRawResource(R.raw.licenses).bufferedReader().use { it.readText() }, fontSize = 12.sp)
                     return@Column
                 }
+                Text(stringResource(R.string.theme), fontWeight = FontWeight.SemiBold)
+                for ((t, l) in listOf(ThemeChoice.SYSTEM to R.string.theme_system, ThemeChoice.LIGHT to R.string.theme_light, ThemeChoice.DARK to R.string.theme_dark)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { onTheme(t) }) {
+                        RadioButton(theme == t, { onTheme(t) }); Text(stringResource(l))
+                    }
+                }
+                HorizontalDivider()
                 Text(stringResource(R.string.feedback), fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((like, l) in listOf(true to R.string.like, false to R.string.dislike)) {
@@ -674,6 +941,7 @@ fun SettingsDialog(onClose: () -> Unit) {
                 Text("© 2026 KoolHippo LLC · " + stringResource(R.string.open_source))
                 Text(stringResource(R.string.trademark), fontSize = 12.sp)
                 Text(stringResource(R.string.tm_kh), fontSize = 12.sp)
+                Text(stringResource(R.string.tm_pay), fontSize = 12.sp)
                 TextButton(onClick = { licenses = true }) { Text(stringResource(R.string.licenses)) }
             }
         },

@@ -300,3 +300,91 @@ private fun n(f: Float): String {
     val r = (f * 1000).roundToInt() / 1000f
     return if (r == r.toInt().toFloat()) r.toInt().toString() else r.toString()
 }
+
+/**
+ * Vector EPS (3 x 3 inches) for print shops and sign makers. Same drawing as the desktop
+ * (core/src/render.rs). The logo, if any, is embedded as an RGB image flattened onto the plate.
+ */
+fun eps(m: Matrix, style: Style, logo: Pixels?): String = buildString {
+    val total = m.width + 2f * style.quietZone
+    val size = 216f
+    val u = size / total
+    val q = style.quietZone.toFloat()
+    fun f(v: Float) = String.format(java.util.Locale.ROOT, "%.4f", v)
+    fun rgb(c: Int) = "${f((c shr 16 and 0xff) / 255f)} ${f((c shr 8 and 0xff) / 255f)} ${f((c and 0xff) / 255f)} setrgbcolor"
+    append("%!PS-Adobe-3.0 EPSF-3.0\n")
+    append("%%BoundingBox: 0 0 216 216\n%%HiResBoundingBox: 0 0 216.00 216.00\n")
+    append("%%Title: QR code made with Masukaba\n%%Creator: Masukaba by KoolHippo LLC\n%%Pages: 1\n%%EndComments\n")
+    append("gsave 0 216 translate ${String.format(java.util.Locale.ROOT, "%.6f %.6f", u, -u)} scale\n")
+    append("/rr { /r exch def /h exch def /w exch def /y exch def /x exch def\n x r add y moveto x w add y x w add y h add r arct x w add y h add x y h add r arct\n x y h add x y r arct x y x w add y r arct closepath } bind def\n")
+    style.bg?.let { append("${rgb(it)} 0 0 ${n(total)} ${n(total)} rectfill\n") }
+    append(rgb(style.fg)).append('\n')
+    for (y in 0 until m.width) for (x in 0 until m.width) {
+        if (!m[x, y] || m.inFinder(x, y)) continue
+        val fx = x + q
+        val fy = y + q
+        when (style.dots) {
+            Dots.SQUARE -> append("${n(fx)} ${n(fy)} 1 1 rectfill\n")
+            Dots.ROUNDED -> append("newpath ${n(fx)} ${n(fy)} 1 1 0.32 rr fill\n")
+            Dots.CIRCLE -> append("newpath ${n(fx + 0.5f)} ${n(fy + 0.5f)} 0.44 0 360 arc fill\n")
+        }
+    }
+    val rk = if (style.roundCorners) 0.15f else 0f
+    for ((fx, fy) in listOf(0 to 0, m.width - 7 to 0, 0 to m.width - 7)) {
+        val x = fx + q
+        val y = fy + q
+        if (rk > 0f) {
+            append("newpath ${n(x)} ${n(y)} 7 7 ${n(7 * rk)} rr ${n(x + 1)} ${n(y + 1)} 5 5 ${n(5 * rk)} rr eofill\n")
+            append("newpath ${n(x + 2)} ${n(y + 2)} 3 3 ${n(3 * rk)} rr fill\n")
+        } else {
+            append("newpath ${n(x)} ${n(y)} moveto 7 0 rlineto 0 7 rlineto -7 0 rlineto closepath ${n(x + 1)} ${n(y + 1)} moveto 5 0 rlineto 0 5 rlineto -5 0 rlineto closepath eofill\n")
+            append("${n(x + 2)} ${n(y + 2)} 3 3 rectfill\n")
+        }
+    }
+    if (logo != null && logo.width > 0 && logo.height > 0) {
+        val side = total * LOGO_SIDE * max(0.6f, 1f - 2f * q / 50f)
+        val plate = side * 1.16f
+        val c = total / 2f
+        val bg = style.bg ?: 0xffffff
+        append("${rgb(bg)} newpath ${n(c - plate / 2)} ${n(c - plate / 2)} ${n(plate)} ${n(plate)} ${n(plate * 0.22f)} rr fill\n")
+        val s = 256f / max(logo.width, logo.height)
+        val small = if (s < 1f) scaleBilinear(logo, max(1, (logo.width * s).roundToInt()), max(1, (logo.height * s).roundToInt())) else logo
+        val nw = small.width
+        val nh = small.height
+        val fit = side / max(nw, nh)
+        val dw = nw * fit
+        val dh = nh * fit
+        append("gsave ${n(c - dw / 2)} ${n(c - dh / 2)} translate ${n(dw)} ${n(dh)} scale\n/pic ${nw * 3} string def\n")
+        append("$nw $nh 8 [$nw 0 0 $nh 0 0] { currentfile pic readhexstring pop } false 3 colorimage\n")
+        val bgc = intArrayOf(bg shr 16 and 0xff, bg shr 8 and 0xff, bg and 0xff)
+        var count = 0
+        for (p in small.argb) {
+            val a = p ushr 24
+            for ((k, sh) in intArrayOf(16, 8, 0).withIndex()) {
+                val v = ((p shr sh and 0xff) * a + bgc[k] * (255 - a)) / 255
+                append(String.format(java.util.Locale.ROOT, "%02x", v))
+            }
+            if (++count % 24 == 0) append('\n')
+        }
+        append("\ngrestore\n")
+    }
+    append("grestore\nshowpage\n%%EOF\n")
+}
+
+/**
+ * Finds a QR code in any picture (photo, screenshot): tries the picture shrunk to a
+ * workable size, smaller copies, and a light-on-dark (inverted) reading.
+ */
+fun findCode(img0: Pixels): String? {
+    val big = max(img0.width, img0.height)
+    val img = if (big > 2000) scaleBilinear(img0, max(1, img0.width * 2000 / big), max(1, img0.height * 2000 / big)) else img0
+    decode(img)?.let { return it }
+    for (f in listOf(0.5f, 0.33f)) {
+        val w = (img.width * f).toInt()
+        val h = (img.height * f).toInt()
+        if (w < 64 || h < 64) break
+        decode(scaleBilinear(img, w, h))?.let { return it }
+    }
+    val inv = Pixels(img.width, img.height, IntArray(img.argb.size) { img.argb[it] xor 0x00ffffff or (0xff shl 24) })
+    return decode(inv)
+}
