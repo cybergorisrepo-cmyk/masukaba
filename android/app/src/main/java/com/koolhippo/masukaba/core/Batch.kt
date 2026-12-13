@@ -94,7 +94,10 @@ object Batch {
     fun guess(content: String): Payload {
         val c = content.trim()
         val up = c.uppercase(Locale.ROOT)
-        if (up.startsWith("WIFI:") || up.startsWith("BEGIN:")) return Payload(kind = Kind.TEXT, text = c)
+        if (up.startsWith("WIFI:") || up.startsWith("BEGIN:")) {
+            // A ready-made Wi-Fi, contact or event code keeps its kind if it makes the same code.
+            return inspect(c).payload?.takeIf { it.encodeOrNull() == c } ?: Payload(kind = Kind.TEXT, text = c)
+        }
         return when {
             looksLikeEmail(c) -> Payload(kind = Kind.EMAIL, email = c)
             looksLikeUrl(c) -> Payload(kind = Kind.LINK, url = c)

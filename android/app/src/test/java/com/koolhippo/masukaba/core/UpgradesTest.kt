@@ -101,6 +101,9 @@ class UpgradesTest {
         assertEquals(Kind.PHONE, ok(rows[3]).kind)
         assertEquals(Kind.TEXT, ok(rows[4]).kind)
         assertEquals(6, rows[4].line)
+        val w = Batch.parse("Guest\tWIFI:T:WPA;S:Hippo Guest;P:watermelon42;;")
+        assertEquals(Kind.WIFI, ok(w[0]).kind)
+        assertEquals("WIFI:T:WPA;S:Hippo Guest;P:watermelon42;;", ok(w[0]).encode())
     }
 
     @Test fun batchSpreadsheetPasteAndSwap() {

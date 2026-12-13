@@ -139,7 +139,12 @@ fn looks_like_url(s: &str) -> bool {
 pub fn guess(content: &str) -> Payload {
     let c = content.trim().to_string();
     if c.to_ascii_uppercase().starts_with("WIFI:") || c.to_ascii_uppercase().starts_with("BEGIN:") {
-        return Payload::Text { text: c };
+        // A ready-made Wi-Fi, contact or event code: keep its kind when it reads cleanly
+        // and makes the exact same code, otherwise keep the text as it is.
+        return crate::inspect::inspect(&c)
+            .payload
+            .filter(|p| p.encode().ok().as_deref() == Some(c.as_str()))
+            .unwrap_or(Payload::Text { text: c });
     }
     if looks_like_email(&c) {
         Payload::Email {
@@ -425,6 +430,12 @@ mod tests {
         assert!(matches!(ok(&rows[3]), Payload::Phone { .. }));
         assert!(matches!(ok(&rows[4]), Payload::Text { .. }));
         assert_eq!(rows[4].line, 6);
+        let w = parse("Guest\tWIFI:T:WPA;S:Hippo Guest;P:watermelon42;;");
+        assert!(matches!(ok(&w[0]), Payload::Wifi { .. }));
+        assert_eq!(
+            ok(&w[0]).encode().unwrap(),
+            "WIFI:T:WPA;S:Hippo Guest;P:watermelon42;;"
+        );
     }
 
     #[test]
