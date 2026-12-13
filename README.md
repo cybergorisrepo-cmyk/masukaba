@@ -91,8 +91,9 @@ Mac packaging (universal app + .dmg) is in the release workflow.
 
 Making a release: bump the version in `Cargo.toml` and
 `android/app/build.gradle.kts`, add a `CHANGELOG.md` entry, update
-`packaging/RELEASE_NOTES.md`, then push a tag like `v0.2.0`. GitHub Actions builds
-the Windows, Mac and Linux files and attaches them to the release.
+`packaging/RELEASE_NOTES.md`, then publish a GitHub release with a tag like
+`v0.2.0`. GitHub Actions builds the Windows, Mac and Linux files and attaches
+them to that release.
 
 Android (JDK 17+, Android SDK with platform 37.1):
 
