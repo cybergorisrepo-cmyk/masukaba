@@ -122,7 +122,9 @@ object Batch {
     fun parse(text0: String): List<Row> {
         val text = text0.trimStart(BOM)
         val recs = records(text)
-        val sample = recs.take(5).joinToString("\n") { it.second }
+        // Ready-made Wi-Fi/contact/event codes use ';' inside them: leave them out when
+        // guessing which character separates the columns.
+        val sample = recs.take(5).joinToString("\n") { (_, r) -> r.substring(0, codeStart(r) ?: r.length) }
         val delim = when {
             '\t' in sample -> '\t'
             ',' !in sample && ';' in sample -> ';'
@@ -133,7 +135,12 @@ object Batch {
         for ((idx, rec) in recs.withIndex()) {
             val (lineNo, r) = rec
             if (r.isBlank()) continue
-            val cells = splitLine(r, delim)
+            var cells = splitLine(r, delim)
+            // With ';' columns, glue a ready-made code back together if it got split.
+            if (delim == ';') {
+                val i = cells.indexOfFirst { isCode(it) }
+                if (i >= 0) cells = cells.take(i) + cells.drop(i).joinToString(";")
+            }
             if (idx == 0 || (cols == null && rows.isEmpty())) {
                 val h = cells.map { header(it) }
                 val known = h.count { it != null }
@@ -157,8 +164,18 @@ object Batch {
         return rows
     }
 
+    /** Where a ready-made code (WIFI:, BEGIN:VCARD, BEGIN:VEVENT) starts in a line. */
+    private fun codeStart(line: String): Int? {
+        val up = line.uppercase(Locale.ROOT)
+        return listOf(up.indexOf("WIFI:"), up.indexOf("BEGIN:")).filter { it >= 0 }.minOrNull()
+    }
+
+    private fun isCode(cell: String) = codeStart(cell.trim()) == 0
+
     private fun fromColumns(h: List<Col?>, cells: List<String>): Pair<String, Payload> {
         fun get(want: Col) = h.zip(cells).firstOrNull { (c, v) -> c == want && v.isNotBlank() }?.second ?: ""
+        // A ready-made code in any content column (url, text...) is used as it is.
+        h.zip(cells).firstOrNull { (c, v) -> c != Col.LABEL && c != Col.TYPE && isCode(v) }?.let { return get(Col.LABEL) to guess(it.second) }
         val url = get(Col.URL)
         val ssid = get(Col.SSID)
         val email = get(Col.EMAIL)

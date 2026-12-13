@@ -178,10 +178,12 @@ fn kind_from(cell: &str) -> Option<Kind> {
 pub fn parse(text: &str) -> Vec<Row> {
     let text = text.trim_start_matches('\u{feff}');
     let recs = records(text);
+    // Ready-made Wi-Fi/contact/event codes use ';' inside them: leave them out when
+    // guessing which character separates the columns.
     let sample = recs
         .iter()
         .take(5)
-        .map(|(_, r)| r.as_str())
+        .map(|(_, r)| &r[..code_start(r).unwrap_or(r.len())])
         .collect::<Vec<_>>()
         .join("\n");
     let delim = if sample.contains('\t') {
@@ -197,7 +199,15 @@ pub fn parse(text: &str) -> Vec<Row> {
         if rec.trim().is_empty() {
             continue;
         }
-        let cells = split_line(rec, delim);
+        let mut cells = split_line(rec, delim);
+        // With ';' columns, glue a ready-made code back together if it got split.
+        if delim == ';' {
+            if let Some(i) = cells.iter().position(|c| is_code(c)) {
+                let joined = cells[i..].join(";");
+                cells.truncate(i);
+                cells.push(joined);
+            }
+        }
         if idx == 0 || (cols.is_none() && rows.is_empty()) {
             let h: Vec<Option<Col>> = cells.iter().map(|c| header(c)).collect();
             let known = h.iter().filter(|c| c.is_some()).count();
@@ -253,6 +263,19 @@ pub fn parse(text: &str) -> Vec<Row> {
     rows
 }
 
+/// Where a ready-made code (WIFI:, BEGIN:VCARD, BEGIN:VEVENT) starts in a line.
+fn code_start(line: &str) -> Option<usize> {
+    let up = line.to_ascii_uppercase();
+    [up.find("WIFI:"), up.find("BEGIN:")]
+        .into_iter()
+        .flatten()
+        .min()
+}
+
+fn is_code(cell: &str) -> bool {
+    code_start(cell.trim()) == Some(0)
+}
+
 fn from_columns(h: &[Option<Col>], cells: &[String]) -> (String, Payload) {
     let get = |want: Col| -> String {
         h.iter()
@@ -262,6 +285,14 @@ fn from_columns(h: &[Option<Col>], cells: &[String]) -> (String, Payload) {
             .unwrap_or_default()
     };
     let label = get(Col::Label);
+    // A ready-made code in any content column (url, text...) is used as it is.
+    if let Some((_, v)) = h
+        .iter()
+        .zip(cells)
+        .find(|(c, v)| **c != Some(Col::Label) && **c != Some(Col::Type) && is_code(v))
+    {
+        return (label, guess(v));
+    }
     let kind = kind_from(&get(Col::Type));
     let url = get(Col::Url);
     let ssid = get(Col::Ssid);
@@ -435,6 +466,22 @@ mod tests {
         assert_eq!(
             ok(&w[0]).encode().unwrap(),
             "WIFI:T:WPA;S:Hippo Guest;P:watermelon42;;"
+        );
+        let code = "WIFI:T:WPA;S:Guest;P:watermelon42;;";
+        for text in [
+            format!("Name,URL\nHippo Guest,{code}\n"),
+            format!("Name,Text\nHippo Guest,{code}\n"),
+            format!("{code}\n"),
+            format!("Hippo Guest;{code}\n"),
+        ] {
+            let r = parse(&text);
+            assert_eq!(r.len(), 1, "{text}");
+            assert!(matches!(ok(&r[0]), Payload::Wifi { .. }), "{text}");
+            assert_eq!(ok(&r[0]).encode().unwrap(), code, "{text}");
+        }
+        assert_eq!(
+            parse(&format!("Name,URL\nHippo Guest,{code}\n"))[0].label,
+            "Hippo Guest"
         );
     }
 

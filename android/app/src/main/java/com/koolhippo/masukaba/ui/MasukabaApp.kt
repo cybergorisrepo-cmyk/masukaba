@@ -102,6 +102,9 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -781,12 +784,13 @@ fun MakeScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Swatches(colors: List<Int>, selected: Int, onPick: (Int) -> Unit) {
+private fun Swatches(colors: List<Int>, current: Int, onPick: (Int) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (c in colors) {
             Box(
                 Modifier.size(34.dp).clip(CircleShape).background(Color(0xff000000.toInt() or c))
-                    .border(if (c == selected) 3.dp else 1.dp, if (c == selected) Amber else Color(0xFFD0C8B8), CircleShape)
+                    .border(if (c == current) 3.dp else 1.dp, if (c == current) Amber else Color(0xFFD0C8B8), CircleShape)
+                    .semantics { contentDescription = String.format(java.util.Locale.ROOT, "#%06X", c); selected = c == current }
                     .clickable { onPick(c) },
             )
         }
