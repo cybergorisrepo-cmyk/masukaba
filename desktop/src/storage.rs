@@ -38,7 +38,12 @@ pub struct Library {
 
 impl Default for Library {
     fn default() -> Self {
-        Library { schema: SCHEMA, lang: None, codes: Vec::new(), last_dir: None }
+        Library {
+            schema: SCHEMA,
+            lang: None,
+            codes: Vec::new(),
+            last_dir: None,
+        }
     }
 }
 
@@ -62,7 +67,13 @@ impl Library {
                     _ => {
                         let aside = p.with_extension(format!("damaged-{}.json", now_secs()));
                         let _ = std::fs::rename(&p, &aside);
-                        (Library::default(), Some(format!("Your saved codes file was damaged and was set aside as {}.", aside.display())))
+                        (
+                            Library::default(),
+                            Some(format!(
+                                "Your saved codes file was damaged and was set aside as {}.",
+                                aside.display()
+                            )),
+                        )
                     }
                 }
             }
@@ -75,7 +86,10 @@ impl Library {
         let tmp = p.with_extension("json.tmp");
         let mut me = self.clone();
         me.schema = SCHEMA;
-        std::fs::write(&tmp, serde_json::to_vec_pretty(&me).map_err(std::io::Error::other)?)?;
+        std::fs::write(
+            &tmp,
+            serde_json::to_vec_pretty(&me).map_err(std::io::Error::other)?,
+        )?;
         if p.exists() {
             let _ = std::fs::copy(&p, p.with_extension("json.bak"));
         }
@@ -85,14 +99,19 @@ impl Library {
 
 fn read(p: &Path) -> Result<Option<Library>, String> {
     match std::fs::read(p) {
-        Ok(b) => serde_json::from_slice(&b).map(Some).map_err(|e| e.to_string()),
+        Ok(b) => serde_json::from_slice(&b)
+            .map(Some)
+            .map_err(|e| e.to_string()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e.to_string()),
     }
 }
 
 pub fn now_secs() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 
 /// Tiny file logger (one file, trimmed when it gets big). No data leaves the PC.
@@ -128,11 +147,20 @@ impl log::Log for FileLog {
 pub fn init_logging() {
     let p = log_path();
     let _ = std::fs::create_dir_all(p.parent().unwrap());
-    if std::fs::metadata(&p).map(|m| m.len() > 1_000_000).unwrap_or(false) {
+    if std::fs::metadata(&p)
+        .map(|m| m.len() > 1_000_000)
+        .unwrap_or(false)
+    {
         let _ = std::fs::rename(&p, p.with_extension("old.log"));
     }
-    let file = std::fs::OpenOptions::new().create(true).append(true).open(&p).ok();
-    let logger = Box::leak(Box::new(FileLog { file: std::sync::Mutex::new(file) }));
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&p)
+        .ok();
+    let logger = Box::leak(Box::new(FileLog {
+        file: std::sync::Mutex::new(file),
+    }));
     if log::set_logger(logger).is_ok() {
         log::set_max_level(log::LevelFilter::Info);
     }
@@ -144,21 +172,30 @@ mod tests {
     use masukaba_core::Payload;
 
     fn tmp() -> PathBuf {
-        let d = std::env::temp_dir().join(format!("masukaba-test-{}-{}", std::process::id(), rand_suffix()));
+        let d = std::env::temp_dir().join(format!(
+            "masukaba-test-{}-{}",
+            std::process::id(),
+            rand_suffix()
+        ));
         std::fs::create_dir_all(&d).unwrap();
         d
     }
     fn rand_suffix() -> u128 {
-        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
     }
 
     #[test]
     fn roundtrip_and_backup() {
         let d = tmp();
         let mut l = Library::default();
-        l.codes.push(Design::new(Payload::Text { text: "hi".into() }));
+        l.codes
+            .push(Design::new(Payload::Text { text: "hi".into() }));
         l.save(&d).unwrap();
-        l.codes.push(Design::new(Payload::Text { text: "two".into() }));
+        l.codes
+            .push(Design::new(Payload::Text { text: "two".into() }));
         l.save(&d).unwrap();
         let (back, warn) = Library::load(&d);
         assert!(warn.is_none());
@@ -183,6 +220,10 @@ mod tests {
         std::fs::write(Library::path_in(&d).with_extension("json.bak"), b"nope").unwrap();
         let (l, w) = Library::load(&d);
         assert!(l.codes.is_empty() && w.is_some());
-        assert!(std::fs::read_dir(&d).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().contains("damaged")));
+        assert!(std::fs::read_dir(&d).unwrap().any(|e| e
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .contains("damaged")));
     }
 }

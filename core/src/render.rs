@@ -27,7 +27,13 @@ pub struct Style {
 
 impl Default for Style {
     fn default() -> Self {
-        Style { fg: [0x1b, 0x16, 0x3a], bg: Some([255, 255, 255]), dots: Dots::Square, round_corners: false, quiet_zone: 4 }
+        Style {
+            fg: [0x1b, 0x16, 0x3a],
+            bg: Some([255, 255, 255]),
+            dots: Dots::Square,
+            round_corners: false,
+            quiet_zone: 4,
+        }
     }
 }
 
@@ -108,12 +114,17 @@ pub enum RenderError {
 pub fn matrix(text: &str, with_logo: bool) -> Result<Matrix, RenderError> {
     let ec = if with_logo { EcLevel::H } else { EcLevel::M };
     let code = if text.is_ascii() {
-        QrCode::with_error_correction_level(text.as_bytes(), ec).map_err(|_| RenderError::TooLong)?
+        QrCode::with_error_correction_level(text.as_bytes(), ec)
+            .map_err(|_| RenderError::TooLong)?
     } else {
         utf8_code(text, ec)?
     };
     let width = code.width();
-    let dark = code.to_colors().into_iter().map(|c| c == Color::Dark).collect();
+    let dark = code
+        .to_colors()
+        .into_iter()
+        .map(|c| c == Color::Dark)
+        .collect();
     Ok(Matrix { width, dark, ec })
 }
 
@@ -161,11 +172,20 @@ pub fn raster(m: &Matrix, style: &Style, size: u32, logo: Option<&RgbaImage>) ->
                 match style.dots {
                     Dots::Circle => {
                         let inset = px * 0.06;
-                        fill_into(&mut cover, size, x0 + inset, y0 + inset, px - 2.0 * inset, 0.5);
+                        fill_into(
+                            &mut cover,
+                            size,
+                            x0 + inset,
+                            y0 + inset,
+                            px - 2.0 * inset,
+                            0.5,
+                        );
                     }
                     Dots::Rounded => fill_into(&mut cover, size, x0, y0, px, 0.32),
                     // square modules: pad by a hair so neighbours join without seams
-                    Dots::Square => fill_into(&mut cover, size, x0 - 0.01, y0 - 0.01, px + 0.02, 0.0),
+                    Dots::Square => {
+                        fill_into(&mut cover, size, x0 - 0.01, y0 - 0.01, px + 0.02, 0.0)
+                    }
                 }
             }
         }
@@ -209,7 +229,10 @@ pub fn raster(m: &Matrix, style: &Style, size: u32, logo: Option<&RgbaImage>) ->
 fn fill_into(buf: &mut [f32], size: u32, x0: f32, y0: f32, s: f32, round: f32) {
     let r = s * round;
     let (ix0, iy0) = (x0.floor().max(0.0) as u32, y0.floor().max(0.0) as u32);
-    let (ix1, iy1) = (((x0 + s).ceil() as u32).min(size), ((y0 + s).ceil() as u32).min(size));
+    let (ix1, iy1) = (
+        ((x0 + s).ceil() as u32).min(size),
+        ((y0 + s).ceil() as u32).min(size),
+    );
     for py in iy0..iy1 {
         for pxl in ix0..ix1 {
             let mut hit = 0;
@@ -244,13 +267,19 @@ fn blend(under: Rgba<u8>, over: Rgba<u8>, a: f32) -> Rgba<u8> {
         return Rgba([0, 0, 0, 0]);
     }
     let mix = |o: u8, u: u8| ((o as f32 * oa + u as f32 * ua * (1.0 - oa)) / out_a).round() as u8;
-    Rgba([mix(over[0], under[0]), mix(over[1], under[1]), mix(over[2], under[2]), (out_a * 255.0).round() as u8])
+    Rgba([
+        mix(over[0], under[0]),
+        mix(over[1], under[1]),
+        mix(over[2], under[2]),
+        (out_a * 255.0).round() as u8,
+    ])
 }
 
 /// Puts the logo in the middle on a rounded plate in the background color.
 fn stamp_logo(img: &mut RgbaImage, logo: &RgbaImage, style: &Style, size: u32) {
     let total = size as f32;
-    let side = (total * LOGO_SIDE * (1.0 - 2.0 * style.quiet_zone as f32 / 50.0).max(0.6)).round() as u32;
+    let side =
+        (total * LOGO_SIDE * (1.0 - 2.0 * style.quiet_zone as f32 / 50.0).max(0.6)).round() as u32;
     let plate = side + (side as f32 * 0.16) as u32;
     let bg = style.bg.unwrap_or([255, 255, 255]);
     let px0 = (size - plate) / 2;
@@ -271,7 +300,10 @@ fn stamp_logo(img: &mut RgbaImage, logo: &RgbaImage, style: &Style, size: u32) {
         return;
     }
     let scale = side as f32 / lw.max(lh) as f32;
-    let (nw, nh) = (((lw as f32 * scale).round() as u32).max(1), ((lh as f32 * scale).round() as u32).max(1));
+    let (nw, nh) = (
+        ((lw as f32 * scale).round() as u32).max(1),
+        ((lh as f32 * scale).round() as u32).max(1),
+    );
     let small = imageops::resize(logo, nw, nh, imageops::FilterType::Lanczos3);
     let (x, y) = ((size - nw) / 2, (size - nh) / 2);
     imageops::overlay(img, &small, x as i64, y as i64);
@@ -289,7 +321,11 @@ pub fn svg(m: &Matrix, style: &Style, logo_png: Option<&[u8]>) -> String {
         sr = if style.dots == Dots::Square && !style.round_corners { "crispEdges" } else { "geometricPrecision" }
     );
     if let Some(bg) = style.bg {
-        s.push_str(&format!("<rect width=\"{t}\" height=\"{t}\" fill=\"{}\"/>\n", hex(bg), t = total));
+        s.push_str(&format!(
+            "<rect width=\"{t}\" height=\"{t}\" fill=\"{}\"/>\n",
+            hex(bg),
+            t = total
+        ));
     }
     let fg = hex(style.fg);
     let mut path = String::new();
@@ -310,7 +346,11 @@ pub fn svg(m: &Matrix, style: &Style, logo_png: Option<&[u8]>) -> String {
                     ))
                 }
                 Dots::Circle => {
-                    s.push_str(&format!("<circle cx=\"{}\" cy=\"{}\" r=\"0.44\" fill=\"{fg}\"/>", fx + 0.5, fy + 0.5));
+                    s.push_str(&format!(
+                        "<circle cx=\"{}\" cy=\"{}\" r=\"0.44\" fill=\"{fg}\"/>",
+                        fx + 0.5,
+                        fy + 0.5
+                    ));
                 }
             }
         }
@@ -327,7 +367,12 @@ pub fn svg(m: &Matrix, style: &Style, logo_png: Option<&[u8]>) -> String {
             y + 0.5,
             rr(6.0)
         ));
-        s.push_str(&format!("<rect x=\"{}\" y=\"{}\" width=\"3\" height=\"3\" rx=\"{}\" fill=\"{fg}\"/>\n", x + 2.0, y + 2.0, rr(3.0)));
+        s.push_str(&format!(
+            "<rect x=\"{}\" y=\"{}\" width=\"3\" height=\"3\" rx=\"{}\" fill=\"{fg}\"/>\n",
+            x + 2.0,
+            y + 2.0,
+            rr(3.0)
+        ));
     }
     if let Some(png) = logo_png {
         let side = total as f32 * LOGO_SIDE * (1.0 - 2.0 * q / 50.0).max(0.6);
@@ -355,11 +400,21 @@ pub fn base64(data: &[u8]) -> String {
     const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut o = String::with_capacity(data.len().div_ceil(3) * 4);
     for ch in data.chunks(3) {
-        let n = (ch[0] as u32) << 16 | (*ch.get(1).unwrap_or(&0) as u32) << 8 | *ch.get(2).unwrap_or(&0) as u32;
+        let n = (ch[0] as u32) << 16
+            | (*ch.get(1).unwrap_or(&0) as u32) << 8
+            | *ch.get(2).unwrap_or(&0) as u32;
         o.push(T[(n >> 18) as usize & 63] as char);
         o.push(T[(n >> 12) as usize & 63] as char);
-        o.push(if ch.len() > 1 { T[(n >> 6) as usize & 63] as char } else { '=' });
-        o.push(if ch.len() > 2 { T[n as usize & 63] as char } else { '=' });
+        o.push(if ch.len() > 1 {
+            T[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        o.push(if ch.len() > 2 {
+            T[n as usize & 63] as char
+        } else {
+            '='
+        });
     }
     o
 }

@@ -18,7 +18,11 @@ fn friendly_error(detail: &str) {
     log::error!("{detail}");
     log::logger().flush();
     let lang = i18n::Lang::detect();
-    let msg = format!("{}\n\n{}", i18n::t(lang, i18n::S::Oops), storage::log_path().display());
+    let msg = format!(
+        "{}\n\n{}",
+        i18n::t(lang, i18n::S::Oops),
+        storage::log_path().display()
+    );
     let _ = rfd::MessageDialog::new()
         .set_title("Masukaba")
         .set_description(msg)
@@ -31,7 +35,10 @@ fn main() {
     storage::init_logging();
     log::info!("Masukaba {} starting", env!("CARGO_PKG_VERSION"));
     std::panic::set_hook(Box::new(|info| {
-        let loc = info.location().map(|l| format!("{}:{}", l.file(), l.line())).unwrap_or_default();
+        let loc = info
+            .location()
+            .map(|l| format!("{}:{}", l.file(), l.line()))
+            .unwrap_or_default();
         let msg = info
             .payload()
             .downcast_ref::<&str>()
@@ -41,9 +48,16 @@ fn main() {
         friendly_error(&format!("panic at {loc}: {msg}"));
     }));
 
-    let icon = image::load_from_memory(ICON_64).map(|i| i.to_rgba8()).ok().map(|i| {
-        Arc::new(egui::IconData { width: i.width(), height: i.height(), rgba: i.into_raw() })
-    });
+    let icon = image::load_from_memory(ICON_64)
+        .map(|i| i.to_rgba8())
+        .ok()
+        .map(|i| {
+            Arc::new(egui::IconData {
+                width: i.width(),
+                height: i.height(),
+                rgba: i.into_raw(),
+            })
+        });
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Masukaba")
         .with_app_id("KoolHippo.Masukaba")
@@ -59,7 +73,11 @@ fn main() {
         persist_window: false,
         ..Default::default()
     };
-    if let Err(e) = eframe::run_native("Masukaba", options, Box::new(|cc| Ok(Box::new(app::App::new(cc))))) {
+    if let Err(e) = eframe::run_native(
+        "Masukaba",
+        options,
+        Box::new(|cc| Ok(Box::new(app::App::new(cc)))),
+    ) {
         friendly_error(&format!("window system error: {e}"));
     }
     log::info!("Masukaba closed");

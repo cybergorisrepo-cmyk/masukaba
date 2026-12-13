@@ -11,10 +11,23 @@ fn main() {
     let dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
     fs::copy(dir.join("assets/masukaba.ico"), out.join("app.ico")).expect("copy icon");
-    fs::write(out.join("app.manifest"), MANIFEST.replace("{APP_ID}", "KoolHippo.Masukaba")).expect("write manifest");
-    let major: u16 = env::var("CARGO_PKG_VERSION_MAJOR").unwrap().parse().unwrap_or(0);
-    let minor: u16 = env::var("CARGO_PKG_VERSION_MINOR").unwrap().parse().unwrap_or(0);
-    let patch: u16 = env::var("CARGO_PKG_VERSION_PATCH").unwrap().parse().unwrap_or(0);
+    fs::write(
+        out.join("app.manifest"),
+        MANIFEST.replace("{APP_ID}", "KoolHippo.Masukaba"),
+    )
+    .expect("write manifest");
+    let major: u16 = env::var("CARGO_PKG_VERSION_MAJOR")
+        .unwrap()
+        .parse()
+        .unwrap_or(0);
+    let minor: u16 = env::var("CARGO_PKG_VERSION_MINOR")
+        .unwrap()
+        .parse()
+        .unwrap_or(0);
+    let patch: u16 = env::var("CARGO_PKG_VERSION_PATCH")
+        .unwrap()
+        .parse()
+        .unwrap_or(0);
     let version = env::var("CARGO_PKG_VERSION").unwrap();
     let q = |s: &str| s.replace('"', "\"\"");
     let rc = format!(

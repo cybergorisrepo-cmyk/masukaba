@@ -43,7 +43,12 @@ pub enum Template {
 }
 
 impl Template {
-    pub const ALL: [Template; 4] = [Template::Sign, Template::TableTent, Template::Cards, Template::Stickers];
+    pub const ALL: [Template; 4] = [
+        Template::Sign,
+        Template::TableTent,
+        Template::Cards,
+        Template::Stickers,
+    ];
 }
 
 /// Everything printed besides the code itself. Text comes from the app (translated).
@@ -73,17 +78,47 @@ pub fn pages(sheet: &Sheet, code: &RgbaImage) -> Vec<RgbImage> {
         Template::Sign => {
             let margin = (0.75 * DPI) as i32;
             let mut y = margin + (0.4 * DPI) as i32;
-            y = text_block(&mut page, &sheet.headline, FONT_BOLD, 170.0, w as i32 / 2, y, w as i32 - 2 * margin, accent, 3);
+            y = text_block(
+                &mut page,
+                &sheet.headline,
+                FONT_BOLD,
+                170.0,
+                w as i32 / 2,
+                y,
+                w as i32 - 2 * margin,
+                accent,
+                3,
+            );
             let side = ((w as f32 - 2.0 * margin as f32) * 0.78) as u32;
             let side = side.min((h as i32 - y - 4 * inch) as u32);
             y += (0.35 * DPI) as i32;
             paste_code(&mut page, code, (w - side) / 2, y as u32, side);
             y += side as i32 + (0.35 * DPI) as i32;
             for d in &sheet.details {
-                y = text_block(&mut page, d, FONT_SEMI, 84.0, w as i32 / 2, y, w as i32 - 2 * margin, ink, 2);
+                y = text_block(
+                    &mut page,
+                    d,
+                    FONT_SEMI,
+                    84.0,
+                    w as i32 / 2,
+                    y,
+                    w as i32 - 2 * margin,
+                    ink,
+                    2,
+                );
             }
             if !sheet.footer.is_empty() {
-                text_block(&mut page, &sheet.footer, FONT_SEMI, 44.0, w as i32 / 2, h as i32 - margin - 60, w as i32 - 2 * margin, ink, 1);
+                text_block(
+                    &mut page,
+                    &sheet.footer,
+                    FONT_SEMI,
+                    44.0,
+                    w as i32 / 2,
+                    h as i32 - margin - 60,
+                    w as i32 - 2 * margin,
+                    ink,
+                    1,
+                );
             }
         }
         Template::TableTent => {
@@ -93,17 +128,47 @@ pub fn pages(sheet: &Sheet, code: &RgbaImage) -> Vec<RgbImage> {
             let mut half = RgbImage::from_pixel(w, half_h, Rgb([255, 255, 255]));
             let margin = (0.6 * DPI) as i32;
             let mut y = margin;
-            y = text_block(&mut half, &sheet.headline, FONT_BOLD, 124.0, w as i32 / 2, y, w as i32 - 2 * margin, accent, 2);
+            y = text_block(
+                &mut half,
+                &sheet.headline,
+                FONT_BOLD,
+                124.0,
+                w as i32 / 2,
+                y,
+                w as i32 - 2 * margin,
+                accent,
+                2,
+            );
             let reserve = 0.45 * DPI * (sheet.details.len() as f32) + 0.9 * DPI;
             let side = ((half_h as f32 - y as f32 - reserve).max(1.5 * DPI)) as u32;
             y += (0.2 * DPI) as i32;
             paste_code(&mut half, code, (w - side) / 2, y as u32, side);
             y += side as i32 + (0.2 * DPI) as i32;
             for d in &sheet.details {
-                y = text_block(&mut half, d, FONT_SEMI, 64.0, w as i32 / 2, y, w as i32 - 2 * margin, ink, 1);
+                y = text_block(
+                    &mut half,
+                    d,
+                    FONT_SEMI,
+                    64.0,
+                    w as i32 / 2,
+                    y,
+                    w as i32 - 2 * margin,
+                    ink,
+                    1,
+                );
             }
             if !sheet.footer.is_empty() {
-                text_block(&mut half, &sheet.footer, FONT_SEMI, 38.0, w as i32 / 2, half_h as i32 - margin / 2 - 50, w as i32 - 2 * margin, ink, 1);
+                text_block(
+                    &mut half,
+                    &sheet.footer,
+                    FONT_SEMI,
+                    38.0,
+                    w as i32 / 2,
+                    half_h as i32 - margin / 2 - 50,
+                    w as i32 - 2 * margin,
+                    ink,
+                    1,
+                );
             }
             let top = imageops::rotate180(&half);
             imageops::replace(&mut page, &top, 0, 0);
@@ -126,12 +191,32 @@ pub fn pages(sheet: &Sheet, code: &RgbaImage) -> Vec<RgbImage> {
                     let tx = cx + pad + side as i32 + pad / 2;
                     let tw = cw - (tx - cx) - pad;
                     let mut ty = cy + pad + 10;
-                    ty = text_block_left(&mut page, &sheet.headline, FONT_BOLD, 44.0, tx, ty, tw, accent, 3);
+                    ty = text_block_left(
+                        &mut page,
+                        &sheet.headline,
+                        FONT_BOLD,
+                        44.0,
+                        tx,
+                        ty,
+                        tw,
+                        accent,
+                        3,
+                    );
                     for d in &sheet.details {
                         ty = text_block_left(&mut page, d, FONT_SEMI, 30.0, tx, ty + 6, tw, ink, 2);
                     }
                     if !sheet.footer.is_empty() {
-                        text_block_left(&mut page, &sheet.footer, FONT_SEMI, 26.0, tx, cy + ch - pad - 34, tw, ink, 1);
+                        text_block_left(
+                            &mut page,
+                            &sheet.footer,
+                            FONT_SEMI,
+                            26.0,
+                            tx,
+                            cy + ch - pad - 34,
+                            tw,
+                            ink,
+                            1,
+                        );
                     }
                     if sheet.guides {
                         rect_outline(&mut page, cx, cy, cw, ch);
@@ -149,9 +234,25 @@ pub fn pages(sheet: &Sheet, code: &RgbaImage) -> Vec<RgbImage> {
                     let (cx, cy) = (x0 + c * cell, y0 + r * cell);
                     let label = !sheet.headline.is_empty();
                     let side = (cell as f32 * if label { 0.74 } else { 0.86 }) as u32;
-                    paste_code(&mut page, code, (cx + (cell - side as i32) / 2) as u32, (cy + (cell as f32 * 0.06) as i32) as u32, side);
+                    paste_code(
+                        &mut page,
+                        code,
+                        (cx + (cell - side as i32) / 2) as u32,
+                        (cy + (cell as f32 * 0.06) as i32) as u32,
+                        side,
+                    );
                     if label {
-                        text_block(&mut page, &sheet.headline, FONT_BOLD, 30.0, cx + cell / 2, cy + side as i32 + 26, cell - 30, accent, 1);
+                        text_block(
+                            &mut page,
+                            &sheet.headline,
+                            FONT_BOLD,
+                            30.0,
+                            cx + cell / 2,
+                            cy + side as i32 + 26,
+                            cell - 30,
+                            accent,
+                            1,
+                        );
                     }
                     if sheet.guides {
                         rect_outline(&mut page, cx, cy, cell, cell);
@@ -166,7 +267,11 @@ pub fn pages(sheet: &Sheet, code: &RgbaImage) -> Vec<RgbImage> {
 fn paste_code(page: &mut RgbImage, code: &RgbaImage, x: u32, y: u32, side: u32) {
     // Nearest-neighbour keeps module edges sharp when scaling a crisp source up;
     // the caller renders the code at (or near) the final size, so it's rarely needed.
-    let filter = if code.width() >= side { imageops::FilterType::Lanczos3 } else { imageops::FilterType::Nearest };
+    let filter = if code.width() >= side {
+        imageops::FilterType::Lanczos3
+    } else {
+        imageops::FilterType::Nearest
+    };
     let scaled = imageops::resize(code, side, side, filter);
     for (dx, dy, p) in scaled.enumerate_pixels() {
         let (px, py) = (x + dx, y + dy);
@@ -174,19 +279,35 @@ fn paste_code(page: &mut RgbImage, code: &RgbaImage, x: u32, y: u32, side: u32) 
             let a = p[3] as u32;
             let under = page.get_pixel(px, py);
             let mix = |o: u8, u: u8| ((o as u32 * a + u as u32 * (255 - a)) / 255) as u8;
-            page.put_pixel(px, py, Rgb([mix(p[0], under[0]), mix(p[1], under[1]), mix(p[2], under[2])]));
+            page.put_pixel(
+                px,
+                py,
+                Rgb([
+                    mix(p[0], under[0]),
+                    mix(p[1], under[1]),
+                    mix(p[2], under[2]),
+                ]),
+            );
         }
     }
 }
 
 fn wrap(text: &str, font: &FontRef, px: f32, max_w: i32) -> Vec<String> {
     let sf = font.as_scaled(PxScale::from(px));
-    let width = |s: &str| s.chars().map(|c| sf.h_advance(font.glyph_id(c))).sum::<f32>();
+    let width = |s: &str| {
+        s.chars()
+            .map(|c| sf.h_advance(font.glyph_id(c)))
+            .sum::<f32>()
+    };
     let mut lines = Vec::new();
     for para in text.split('\n') {
         let mut cur = String::new();
         for word in para.split(' ') {
-            let trial = if cur.is_empty() { word.to_string() } else { format!("{cur} {word}") };
+            let trial = if cur.is_empty() {
+                word.to_string()
+            } else {
+                format!("{cur} {word}")
+            };
             if width(&trial) as i32 <= max_w || cur.is_empty() {
                 cur = trial;
             } else {
@@ -201,12 +322,34 @@ fn wrap(text: &str, font: &FontRef, px: f32, max_w: i32) -> Vec<String> {
 
 /// Centered, wrapped text; shrinks to fit `max_lines`. Returns the y below the block.
 #[allow(clippy::too_many_arguments)]
-fn text_block(img: &mut RgbImage, text: &str, font: &[u8], px: f32, cx: i32, y: i32, max_w: i32, color: Rgb<u8>, max_lines: usize) -> i32 {
-    draw_block(img, text, font, px, y, max_w, color, max_lines, |w| cx - w / 2)
+fn text_block(
+    img: &mut RgbImage,
+    text: &str,
+    font: &[u8],
+    px: f32,
+    cx: i32,
+    y: i32,
+    max_w: i32,
+    color: Rgb<u8>,
+    max_lines: usize,
+) -> i32 {
+    draw_block(img, text, font, px, y, max_w, color, max_lines, |w| {
+        cx - w / 2
+    })
 }
 
 #[allow(clippy::too_many_arguments)]
-fn text_block_left(img: &mut RgbImage, text: &str, font: &[u8], px: f32, x: i32, y: i32, max_w: i32, color: Rgb<u8>, max_lines: usize) -> i32 {
+fn text_block_left(
+    img: &mut RgbImage,
+    text: &str,
+    font: &[u8],
+    px: f32,
+    x: i32,
+    y: i32,
+    max_w: i32,
+    color: Rgb<u8>,
+    max_lines: usize,
+) -> i32 {
     draw_block(img, text, font, px, y, max_w, color, max_lines, |_| x)
 }
 
@@ -259,7 +402,11 @@ fn draw_block(
                     if x >= 0 && y >= 0 && (x as u32) < img.width() && (y as u32) < img.height() {
                         let u = img.get_pixel(x as u32, y as u32);
                         let m = |o: u8, u: u8| (o as f32 * cov + u as f32 * (1.0 - cov)) as u8;
-                        img.put_pixel(x as u32, y as u32, Rgb([m(color[0], u[0]), m(color[1], u[1]), m(color[2], u[2])]));
+                        img.put_pixel(
+                            x as u32,
+                            y as u32,
+                            Rgb([m(color[0], u[0]), m(color[1], u[1]), m(color[2], u[2])]),
+                        );
                     }
                 });
             }
@@ -314,15 +461,26 @@ pub fn pdf(pages: &[RgbImage], paper: Paper, title: &str) -> Vec<u8> {
     let obj = |out: &mut Vec<u8>, offsets: &mut Vec<usize>, body: &[u8]| {
         offsets.push(out.len());
         let id = offsets.len();
-        write!(out, "{id} 0 obj\n").unwrap();
+        writeln!(out, "{id} 0 obj").unwrap();
         out.extend_from_slice(body);
         out.extend_from_slice(b"\nendobj\n");
     };
     obj(&mut out, &mut offsets, b"<< /Type /Catalog /Pages 2 0 R >>");
     let kids: Vec<String> = (0..n).map(|i| format!("{} 0 R", 4 + i * 3)).collect();
-    obj(&mut out, &mut offsets, format!("<< /Type /Pages /Kids [{}] /Count {n} >>", kids.join(" ")).as_bytes());
-    let safe: String = title.chars().filter(|c| c.is_ascii() && !"()\\".contains(*c)).collect();
-    obj(&mut out, &mut offsets, format!("<< /Title ({safe}) /Producer (Masukaba by KoolHippo LLC) >>").as_bytes());
+    obj(
+        &mut out,
+        &mut offsets,
+        format!("<< /Type /Pages /Kids [{}] /Count {n} >>", kids.join(" ")).as_bytes(),
+    );
+    let safe: String = title
+        .chars()
+        .filter(|c| c.is_ascii() && !"()\\".contains(*c))
+        .collect();
+    obj(
+        &mut out,
+        &mut offsets,
+        format!("<< /Title ({safe}) /Producer (Masukaba by KoolHippo LLC) >>").as_bytes(),
+    );
     for (i, pg) in pages.iter().enumerate() {
         let (pid, cid, iid) = (4 + i * 3, 5 + i * 3, 6 + i * 3);
         debug_assert_eq!(offsets.len() + 1, pid);
@@ -335,7 +493,15 @@ pub fn pdf(pages: &[RgbImage], paper: Paper, title: &str) -> Vec<u8> {
             .as_bytes(),
         );
         let content = format!("q {wp:.2} 0 0 {hp:.2} 0 0 cm /Im0 Do Q");
-        obj(&mut out, &mut offsets, format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()).as_bytes());
+        obj(
+            &mut out,
+            &mut offsets,
+            format!(
+                "<< /Length {} >>\nstream\n{content}\nendstream",
+                content.len()
+            )
+            .as_bytes(),
+        );
         let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
         z.write_all(pg.as_raw()).unwrap();
         let data = z.finish().unwrap();
@@ -353,9 +519,14 @@ pub fn pdf(pages: &[RgbImage], paper: Paper, title: &str) -> Vec<u8> {
     let xref = out.len();
     write!(out, "xref\n0 {}\n0000000000 65535 f \n", offsets.len() + 1).unwrap();
     for o in &offsets {
-        write!(out, "{o:010} 00000 n \n").unwrap();
+        writeln!(out, "{o:010} 00000 n ").unwrap();
     }
-    write!(out, "trailer\n<< /Size {} /Root 1 0 R /Info 3 0 R >>\nstartxref\n{xref}\n%%EOF\n", offsets.len() + 1).unwrap();
+    write!(
+        out,
+        "trailer\n<< /Size {} /Root 1 0 R /Info 3 0 R >>\nstartxref\n{xref}\n%%EOF\n",
+        offsets.len() + 1
+    )
+    .unwrap();
     out
 }
 
@@ -388,7 +559,10 @@ mod tests {
             template: t,
             paper,
             headline: "Free Wi-Fi! Scan to join".into(),
-            details: vec!["Network: Hippo Café".into(), "Password: watermelon42".into()],
+            details: vec![
+                "Network: Hippo Café".into(),
+                "Password: watermelon42".into(),
+            ],
             footer: "Ana's Bakery · Open 7–3".into(),
             accent: [0xd9, 0x82, 0x1a],
             guides: true,
@@ -411,9 +585,17 @@ mod tests {
                 let pg = pages(&sheet(t, paper), &b.image);
                 assert_eq!(pg[0].dimensions(), paper.pixels());
                 // Scan the printed page (downscaled like a phone photo).
-                let small = imageops::resize(&to_rgba(&pg[0]), pg[0].width() / 3, pg[0].height() / 3, imageops::FilterType::Triangle);
+                let small = imageops::resize(
+                    &to_rgba(&pg[0]),
+                    pg[0].width() / 3,
+                    pg[0].height() / 3,
+                    imageops::FilterType::Triangle,
+                );
                 let found = verify::decode(&small);
-                assert!(found.iter().any(|s| s == &text), "{t:?} {paper:?}: {found:?}");
+                assert!(
+                    found.iter().any(|s| s == &text),
+                    "{t:?} {paper:?}: {found:?}"
+                );
                 let pdf = pdf(&pg, paper, "Masukaba test");
                 assert!(pdf.starts_with(b"%PDF-1.4"));
                 assert!(pdf.ends_with(b"%%EOF\n"));

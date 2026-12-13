@@ -2,9 +2,14 @@
 
 use crate::i18n::{t, Lang, S};
 use crate::storage::{self, Library};
-use eframe::egui::{self, Color32, CornerRadius, Margin, RichText, Stroke, TextureHandle, TextureOptions, Ui, Vec2};
+use eframe::egui::{
+    self, Color32, CornerRadius, Margin, RichText, Stroke, TextureHandle, TextureOptions, Ui, Vec2,
+};
 use masukaba_core::print::{self, Paper, Sheet, Template};
-use masukaba_core::{self as core, BuildError, Design, Dots, Kind, Payload, PayloadError, Scan, StyleWarning, WifiSecurity};
+use masukaba_core::{
+    self as core, BuildError, Design, Dots, Kind, Payload, PayloadError, Scan, StyleWarning,
+    WifiSecurity,
+};
 use std::path::PathBuf;
 
 const AMBER: Color32 = Color32::from_rgb(0xd9, 0x82, 0x1a);
@@ -57,7 +62,10 @@ impl App {
         style(&cc.egui_ctx);
         let icon_tex = image::load_from_memory(crate::ICON_256).ok().map(|i| {
             let i = i.to_rgba8();
-            let ci = egui::ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i.as_raw());
+            let ci = egui::ColorImage::from_rgba_unmultiplied(
+                [i.width() as usize, i.height() as usize],
+                i.as_raw(),
+            );
             cc.egui_ctx.load_texture("icon", ci, TextureOptions::LINEAR)
         });
         let mut app = App {
@@ -67,7 +75,11 @@ impl App {
             preview: None,
             sheet: Sheet {
                 template: Template::Sign,
-                paper: if matches!(lang, Lang::En) { Paper::Letter } else { Paper::A4 },
+                paper: if matches!(lang, Lang::En) {
+                    Paper::Letter
+                } else {
+                    Paper::A4
+                },
                 headline: String::new(),
                 details: Vec::new(),
                 footer: String::new(),
@@ -119,7 +131,10 @@ impl App {
             return;
         }
         let result = core::build(&self.design, PREVIEW_PX).map(|b| {
-            let ci = egui::ColorImage::from_rgba_unmultiplied([b.image.width() as usize, b.image.height() as usize], b.image.as_raw());
+            let ci = egui::ColorImage::from_rgba_unmultiplied(
+                [b.image.width() as usize, b.image.height() as usize],
+                b.image.as_raw(),
+            );
             let tex = ctx.load_texture("qr", ci, TextureOptions::LINEAR);
             (b, tex)
         });
@@ -148,20 +163,37 @@ impl App {
         };
         self.sheet.headline = self.s(k).to_string();
         self.details_text = match &self.design.payload {
-            Payload::Wifi { ssid, password, security, .. } => {
+            Payload::Wifi {
+                ssid,
+                password,
+                security,
+                ..
+            } => {
                 let mut d = format!("{}: {}", self.s(S::D_network), ssid);
                 if *security != WifiSecurity::Open && !password.is_empty() {
                     d.push_str(&format!("\n{}: {}", self.s(S::F_password), password));
                 }
                 d
             }
-            Payload::Link { .. } | Payload::Review { .. } | Payload::Phone { .. } | Payload::Email { .. } | Payload::Sms { .. } => {
-                self.design.payload.summary()
-            }
-            Payload::Contact { name, org, .. } => [name.as_str(), org.as_str()].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join("\n"),
+            Payload::Link { .. }
+            | Payload::Review { .. }
+            | Payload::Phone { .. }
+            | Payload::Email { .. }
+            | Payload::Sms { .. } => self.design.payload.summary(),
+            Payload::Contact { name, org, .. } => [name.as_str(), org.as_str()]
+                .iter()
+                .filter(|s| !s.is_empty())
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("\n"),
             Payload::Text { .. } => String::new(),
         };
-        self.sheet.details = self.details_text.lines().map(str::to_string).filter(|s| !s.trim().is_empty()).collect();
+        self.sheet.details = self
+            .details_text
+            .lines()
+            .map(str::to_string)
+            .filter(|s| !s.trim().is_empty())
+            .collect();
     }
 
     fn built_image(&self, px: u32) -> Option<image::RgbaImage> {
@@ -174,19 +206,38 @@ impl App {
     }
 
     fn refresh_sheet(&mut self, ctx: &egui::Context, now: f64) {
-        let Some(since) = self.sheet_pending else { return };
+        let Some(since) = self.sheet_pending else {
+            return;
+        };
         if now - since < 0.25 {
             ctx.request_repaint_after(std::time::Duration::from_millis(260));
             return;
         }
         self.sheet_pending = None;
-        let key = format!("{}{}", serde_json::to_string(&self.sheet).unwrap_or_default(), self.preview.as_ref().map(|p| p.key.as_str()).unwrap_or(""));
-        if self.sheet_tex.as_ref().map(|(k, _)| *k == key).unwrap_or(false) {
+        let key = format!(
+            "{}{}",
+            serde_json::to_string(&self.sheet).unwrap_or_default(),
+            self.preview.as_ref().map(|p| p.key.as_str()).unwrap_or("")
+        );
+        if self
+            .sheet_tex
+            .as_ref()
+            .map(|(k, _)| *k == key)
+            .unwrap_or(false)
+        {
             return;
         }
         if let Some(pg) = self.render_sheet_pages() {
-            let small = image::imageops::resize(&pg[0], pg[0].width() / 3, pg[0].height() / 3, image::imageops::FilterType::Triangle);
-            let ci = egui::ColorImage::from_rgb([small.width() as usize, small.height() as usize], small.as_raw());
+            let small = image::imageops::resize(
+                &pg[0],
+                pg[0].width() / 3,
+                pg[0].height() / 3,
+                image::imageops::FilterType::Triangle,
+            );
+            let ci = egui::ColorImage::from_rgb(
+                [small.width() as usize, small.height() as usize],
+                small.as_raw(),
+            );
             self.sheet_tex = Some((key, ctx.load_texture("sheet", ci, TextureOptions::LINEAR)));
         } else {
             self.sheet_tex = None;
@@ -195,12 +246,18 @@ impl App {
 
     // ------------------------------------------------------------------ files
     fn save_dialog(&mut self, name: &str, ext: &str) -> Option<PathBuf> {
-        let mut d = rfd::FileDialog::new().set_file_name(name).add_filter(ext.to_uppercase(), &[ext]);
+        let mut d = rfd::FileDialog::new()
+            .set_file_name(name)
+            .add_filter(ext.to_uppercase(), &[ext]);
         if let Some(dir) = &self.library.last_dir {
             d = d.set_directory(dir);
         }
         let p = d.save_file()?;
-        let p = if p.extension().is_none() { p.with_extension(ext) } else { p };
+        let p = if p.extension().is_none() {
+            p.with_extension(ext)
+        } else {
+            p
+        };
         self.library.last_dir = p.parent().map(|d| d.to_path_buf());
         Some(p)
     }
@@ -211,7 +268,13 @@ impl App {
             .payload
             .summary()
             .chars()
-            .map(|c| if c.is_alphanumeric() { c.to_ascii_lowercase() } else { '-' })
+            .map(|c| {
+                if c.is_alphanumeric() {
+                    c.to_ascii_lowercase()
+                } else {
+                    '-'
+                }
+            })
             .collect::<String>()
             .split('-')
             .filter(|s| !s.is_empty())
@@ -229,7 +292,13 @@ impl App {
         match std::fs::write(&path, bytes) {
             Ok(()) => {
                 log::info!("saved {}", path.display());
-                let m = format!("{} · {}", self.s(S::Saved), path.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default());
+                let m = format!(
+                    "{} · {}",
+                    self.s(S::Saved),
+                    path.file_name()
+                        .map(|f| f.to_string_lossy().to_string())
+                        .unwrap_or_default()
+                );
                 self.say(m, true, now);
                 self.save_library(now);
             }
@@ -242,7 +311,9 @@ impl App {
     }
 
     fn export_png(&mut self, now: f64) {
-        let Some(img) = self.built_image(1200) else { return };
+        let Some(img) = self.built_image(1200) else {
+            return;
+        };
         if let Some(p) = self.save_dialog(&format!("{}.png", self.file_stem()), "png") {
             self.write_file(p, &core::png_bytes(&img), now);
         }
@@ -251,16 +322,26 @@ impl App {
     fn export_svg(&mut self, now: f64) {
         let Some(pv) = &self.preview else { return };
         let Ok((b, _)) = &pv.result else { return };
-        let svg = core::render::svg(&b.matrix, &self.design.style, self.design.logo_png.as_deref());
+        let svg = core::render::svg(
+            &b.matrix,
+            &self.design.style,
+            self.design.logo_png.as_deref(),
+        );
         if let Some(p) = self.save_dialog(&format!("{}.svg", self.file_stem()), "svg") {
             self.write_file(p, svg.as_bytes(), now);
         }
     }
 
     fn copy_image(&mut self, now: f64) {
-        let Some(img) = self.built_image(800) else { return };
+        let Some(img) = self.built_image(800) else {
+            return;
+        };
         let r = arboard::Clipboard::new().and_then(|mut c| {
-            c.set_image(arboard::ImageData { width: img.width() as usize, height: img.height() as usize, bytes: img.as_raw().into() })
+            c.set_image(arboard::ImageData {
+                width: img.width() as usize,
+                height: img.height() as usize,
+                bytes: img.as_raw().into(),
+            })
         });
         match r {
             Ok(()) => {
@@ -276,12 +357,23 @@ impl App {
     }
 
     fn export_sheet(&mut self, pdf: bool, now: f64) {
-        let Some(pages) = self.render_sheet_pages() else { return };
+        let Some(pages) = self.render_sheet_pages() else {
+            return;
+        };
         let ext = if pdf { "pdf" } else { "png" };
-        let name = format!("{}-{}.{}", self.file_stem(), template_slug(self.sheet.template), ext);
+        let name = format!(
+            "{}-{}.{}",
+            self.file_stem(),
+            template_slug(self.sheet.template),
+            ext
+        );
         if let Some(p) = self.save_dialog(&name, ext) {
             let bytes = if pdf {
-                print::pdf(&pages, self.sheet.paper, &format!("Masukaba {}", self.design.payload.summary()))
+                print::pdf(
+                    &pages,
+                    self.sheet.paper,
+                    &format!("Masukaba {}", self.design.payload.summary()),
+                )
             } else {
                 core::png_bytes(&print::to_rgba(&pages[0]))
             };
@@ -290,8 +382,16 @@ impl App {
     }
 
     fn pick_logo(&mut self, now: f64) {
-        let Some(p) = rfd::FileDialog::new().add_filter("Image", &["png", "jpg", "jpeg"]).pick_file() else { return };
-        match std::fs::read(&p).map_err(|_| BuildError::BadLogo).and_then(|b| core::normalize_logo(&b)) {
+        let Some(p) = rfd::FileDialog::new()
+            .add_filter("Image", &["png", "jpg", "jpeg"])
+            .pick_file()
+        else {
+            return;
+        };
+        match std::fs::read(&p)
+            .map_err(|_| BuildError::BadLogo)
+            .and_then(|b| core::normalize_logo(&b))
+        {
             Ok(png) => self.design.logo_png = Some(png),
             Err(_) => {
                 let m = self.s(S::E_logo);
@@ -318,8 +418,22 @@ impl App {
     }
 
     fn open_feedback(&self, like: bool) {
-        let subject = format!("Masukaba {} feedback: {}", env!("CARGO_PKG_VERSION"), if like { "I like it" } else { "Something's wrong" });
-        let url = format!("mailto:koolhippollc@gmail.com?subject={}", subject.replace(' ', "%20").replace(':', "%3A").replace('\'', "%27"));
+        let subject = format!(
+            "Masukaba {} feedback: {}",
+            env!("CARGO_PKG_VERSION"),
+            if like {
+                "I like it"
+            } else {
+                "Something's wrong"
+            }
+        );
+        let url = format!(
+            "mailto:koolhippollc@gmail.com?subject={}",
+            subject
+                .replace(' ', "%20")
+                .replace(':', "%3A")
+                .replace('\'', "%27")
+        );
         open_url(&url);
     }
 }
@@ -339,7 +453,10 @@ pub fn open_url(url: &str) {
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let _ = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).creation_flags(CREATE_NO_WINDOW).spawn();
+        let _ = std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", url])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn();
     }
     #[cfg(target_os = "macos")]
     {
@@ -359,10 +476,19 @@ fn brand(size: f32) -> egui::FontId {
 
 fn fonts(ctx: &egui::Context) {
     let mut f = egui::FontDefinitions::default();
-    f.font_data.insert("fredoka".into(), std::sync::Arc::new(egui::FontData::from_static(FREDOKA)));
+    f.font_data.insert(
+        "fredoka".into(),
+        std::sync::Arc::new(egui::FontData::from_static(FREDOKA)),
+    );
     let mut fam = vec!["fredoka".to_string()];
-    fam.extend(f.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default());
-    f.families.insert(egui::FontFamily::Name("brand".into()), fam);
+    fam.extend(
+        f.families
+            .get(&egui::FontFamily::Proportional)
+            .cloned()
+            .unwrap_or_default(),
+    );
+    f.families
+        .insert(egui::FontFamily::Name("brand".into()), fam);
     ctx.set_fonts(f);
 }
 
@@ -380,7 +506,8 @@ fn style(ctx: &egui::Context) {
         s.visuals.selection.bg_fill = Color32::from_rgb(0xfd, 0xe0, 0xb0);
         s.visuals.hyperlink_color = AMBER;
         s.visuals.extreme_bg_color = Color32::from_rgb(0xfd, 0xf8, 0xee);
-        s.visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, Color32::from_rgb(0xe3, 0xd0, 0xac));
+        s.visuals.widgets.inactive.bg_stroke =
+            Stroke::new(1.0, Color32::from_rgb(0xe3, 0xd0, 0xac));
         s.visuals.widgets.hovered.bg_stroke = Stroke::new(1.5, AMBER);
         s.visuals.selection.stroke = Stroke::new(1.5, INK);
         s.visuals.widgets.inactive.corner_radius = CornerRadius::same(10);
@@ -416,12 +543,24 @@ fn field(ui: &mut Ui, label: &str, value: &mut String) -> bool {
 
 fn field_hint(ui: &mut Ui, label: &str, value: &mut String, hint: &str) -> bool {
     ui.label(RichText::new(label).color(INK).strong());
-    ui.add(egui::TextEdit::singleline(value).hint_text(hint).margin(Margin::symmetric(8, 6)).desired_width(f32::INFINITY)).changed()
+    ui.add(
+        egui::TextEdit::singleline(value)
+            .hint_text(hint)
+            .margin(Margin::symmetric(8, 6))
+            .desired_width(f32::INFINITY),
+    )
+    .changed()
 }
 
 fn field_multi(ui: &mut Ui, label: &str, value: &mut String) -> bool {
     ui.label(RichText::new(label).color(INK).strong());
-    ui.add(egui::TextEdit::multiline(value).margin(Margin::symmetric(8, 6)).desired_rows(3).desired_width(f32::INFINITY)).changed()
+    ui.add(
+        egui::TextEdit::multiline(value)
+            .margin(Margin::symmetric(8, 6))
+            .desired_rows(3)
+            .desired_width(f32::INFINITY),
+    )
+    .changed()
 }
 
 impl eframe::App for App {
@@ -433,19 +572,25 @@ impl eframe::App for App {
         }
         // Branded splash for a moment while the first code renders.
         if now - self.started < 0.7 {
-            egui::CentralPanel::default().frame(egui::Frame::new().fill(PAPER_BG)).show(ui, |ui| {
-                ui.vertical_centered(|ui| {
-                    ui.add_space(ui.available_height() * 0.28);
-                    if let Some(t) = &self.icon_tex {
-                        ui.add(egui::Image::new(t).fit_to_exact_size(Vec2::splat(128.0)));
-                    }
-                    ui.add_space(12.0);
-                    ui.label(RichText::new("Masukaba").font(brand(40.0)).color(AMBER));
-                    ui.label(RichText::new(self.s(S::Getting_ready)).size(16.0).color(INK));
-                    ui.add_space(8.0);
-                    ui.add(egui::Spinner::new().size(22.0).color(AMBER));
+            egui::CentralPanel::default()
+                .frame(egui::Frame::new().fill(PAPER_BG))
+                .show(ui, |ui| {
+                    ui.vertical_centered(|ui| {
+                        ui.add_space(ui.available_height() * 0.28);
+                        if let Some(t) = &self.icon_tex {
+                            ui.add(egui::Image::new(t).fit_to_exact_size(Vec2::splat(128.0)));
+                        }
+                        ui.add_space(12.0);
+                        ui.label(RichText::new("Masukaba").font(brand(40.0)).color(AMBER));
+                        ui.label(
+                            RichText::new(self.s(S::Getting_ready))
+                                .size(16.0)
+                                .color(INK),
+                        );
+                        ui.add_space(8.0);
+                        ui.add(egui::Spinner::new().size(22.0).color(AMBER));
+                    });
                 });
-            });
             self.refresh_preview(&ctx);
             ctx.request_repaint();
             return;
@@ -453,68 +598,94 @@ impl eframe::App for App {
         self.refresh_preview(&ctx);
         self.refresh_sheet(&ctx, now);
 
-        egui::Panel::top("top").frame(egui::Frame::new().fill(CARD).inner_margin(Margin::symmetric(18, 10))).show(ui, |ui| {
-            ui.horizontal(|ui| {
-                if let Some(t) = &self.icon_tex {
-                    ui.add(egui::Image::new(t).fit_to_exact_size(Vec2::splat(38.0)));
-                }
-                ui.vertical(|ui| {
-                    ui.label(RichText::new("Masukaba").font(brand(26.0)).color(AMBER));
-                    ui.label(RichText::new(self.s(S::Tagline)).size(12.5).color(INK));
-                });
-                ui.add_space(24.0);
-                for (tab, k) in [(Tab::Make, S::Tab_make), (Tab::Print, S::Tab_print), (Tab::Codes, S::Tab_codes)] {
-                    let sel = self.tab == tab;
-                    let txt = RichText::new(self.s(k)).size(16.0).color(if sel { Color32::WHITE } else { INK });
-                    let b = egui::Button::new(txt).fill(if sel { AMBER } else { Color32::TRANSPARENT }).corner_radius(CornerRadius::same(18));
-                    if ui.add(b).clicked() {
-                        self.tab = tab;
+        egui::Panel::top("top")
+            .frame(
+                egui::Frame::new()
+                    .fill(CARD)
+                    .inner_margin(Margin::symmetric(18, 10)),
+            )
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    if let Some(t) = &self.icon_tex {
+                        ui.add(egui::Image::new(t).fit_to_exact_size(Vec2::splat(38.0)));
                     }
-                }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.menu_button(RichText::new(self.s(S::Settings)).color(INK), |ui| {
-                        ui.label(RichText::new(self.s(S::Language)).strong());
-                        for l in Lang::ALL {
-                            if ui.radio(self.lang == l, l.name()).clicked() {
-                                self.lang = l;
-                                if !self.sheet_user_edited {
-                                    self.autofill_sheet();
-                                    self.sheet_pending = Some(now);
-                                }
-                                self.save_library(now);
-                            }
+                    ui.vertical(|ui| {
+                        ui.label(RichText::new("Masukaba").font(brand(26.0)).color(AMBER));
+                        ui.label(RichText::new(self.s(S::Tagline)).size(12.5).color(INK));
+                    });
+                    ui.add_space(24.0);
+                    for (tab, k) in [
+                        (Tab::Make, S::Tab_make),
+                        (Tab::Print, S::Tab_print),
+                        (Tab::Codes, S::Tab_codes),
+                    ] {
+                        let sel = self.tab == tab;
+                        let txt = RichText::new(self.s(k)).size(16.0).color(if sel {
+                            Color32::WHITE
+                        } else {
+                            INK
+                        });
+                        let b = egui::Button::new(txt)
+                            .fill(if sel { AMBER } else { Color32::TRANSPARENT })
+                            .corner_radius(CornerRadius::same(18));
+                        if ui.add(b).clicked() {
+                            self.tab = tab;
                         }
-                        ui.separator();
-                        ui.label(RichText::new(self.s(S::Feedback)).strong());
-                        ui.horizontal(|ui| {
-                            if ui.button(self.s(S::Like)).clicked() {
-                                self.open_feedback(true);
+                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.menu_button(RichText::new(self.s(S::Settings)).color(INK), |ui| {
+                            ui.label(RichText::new(self.s(S::Language)).strong());
+                            for l in Lang::ALL {
+                                if ui.radio(self.lang == l, l.name()).clicked() {
+                                    self.lang = l;
+                                    if !self.sheet_user_edited {
+                                        self.autofill_sheet();
+                                        self.sheet_pending = Some(now);
+                                    }
+                                    self.save_library(now);
+                                }
                             }
-                            if ui.button(self.s(S::Dislike)).clicked() {
-                                self.open_feedback(false);
+                            ui.separator();
+                            ui.label(RichText::new(self.s(S::Feedback)).strong());
+                            ui.horizontal(|ui| {
+                                if ui.button(self.s(S::Like)).clicked() {
+                                    self.open_feedback(true);
+                                }
+                                if ui.button(self.s(S::Dislike)).clicked() {
+                                    self.open_feedback(false);
+                                }
+                            });
+                            ui.label(RichText::new(self.s(S::Feedback_note)).small());
+                            ui.separator();
+                            if ui.button(self.s(S::About)).clicked() {
+                                self.show_about = true;
+                            }
+                            if ui.button(self.s(S::Licenses)).clicked() {
+                                self.show_licenses = true;
                             }
                         });
-                        ui.label(RichText::new(self.s(S::Feedback_note)).small());
-                        ui.separator();
-                        if ui.button(self.s(S::About)).clicked() {
-                            self.show_about = true;
-                        }
-                        if ui.button(self.s(S::Licenses)).clicked() {
-                            self.show_licenses = true;
-                        }
                     });
                 });
             });
-        });
 
-        egui::Panel::bottom("bottom").frame(egui::Frame::new().fill(PAPER_BG).inner_margin(Margin::symmetric(18, 6))).show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(self.s(S::Promise)).small().color(INK));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(RichText::new("© 2026 KoolHippo LLC").small().color(Color32::GRAY));
+        egui::Panel::bottom("bottom")
+            .frame(
+                egui::Frame::new()
+                    .fill(PAPER_BG)
+                    .inner_margin(Margin::symmetric(18, 6)),
+            )
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(self.s(S::Promise)).small().color(INK));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(
+                            RichText::new("© 2026 KoolHippo LLC")
+                                .small()
+                                .color(Color32::GRAY),
+                        );
+                    });
                 });
             });
-        });
 
         match self.tab {
             Tab::Make => self.make_tab(ui, now),
@@ -532,107 +703,142 @@ impl App {
         egui::Panel::left("form")
             .resizable(false)
             .exact_size(400.0)
-            .frame(egui::Frame::new().fill(PAPER_BG).inner_margin(Margin::same(14)))
+            .frame(
+                egui::Frame::new()
+                    .fill(PAPER_BG)
+                    .inner_margin(Margin::same(14)),
+            )
             .show(ui, |ui| {
-                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                    card(ui, |ui| {
-                        ui.horizontal_wrapped(|ui| {
-                            for k in Kind::ALL {
-                                let label = self.s(kind_label(k));
-                                let sel = self.design.payload.kind() == k;
-                                let b = egui::Button::new(RichText::new(label).color(if sel { Color32::WHITE } else { INK }))
-                                    .fill(if sel { AMBER } else { Color32::from_rgb(0xfb, 0xf1, 0xdc) })
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        card(ui, |ui| {
+                            ui.horizontal_wrapped(|ui| {
+                                for k in Kind::ALL {
+                                    let label = self.s(kind_label(k));
+                                    let sel = self.design.payload.kind() == k;
+                                    let b = egui::Button::new(RichText::new(label).color(if sel {
+                                        Color32::WHITE
+                                    } else {
+                                        INK
+                                    }))
+                                    .fill(if sel {
+                                        AMBER
+                                    } else {
+                                        Color32::from_rgb(0xfb, 0xf1, 0xdc)
+                                    })
                                     .corner_radius(CornerRadius::same(14));
-                                if ui.add(b).clicked() && !sel {
-                                    self.design.payload = k.empty();
-                                    self.editing = None;
-                                    self.design.name.clear();
+                                    if ui.add(b).clicked() && !sel {
+                                        self.design.payload = k.empty();
+                                        self.editing = None;
+                                        self.design.name.clear();
+                                    }
+                                }
+                            });
+                            ui.add_space(6.0);
+                            self.payload_form(ui);
+                            if let Some(Err(BuildError::Payload(e))) =
+                                self.preview.as_ref().map(|p| p.result.as_ref().map(|_| ()))
+                            {
+                                if !matches!(e, PayloadError::Empty) {
+                                    ui.colored_label(WARN, self.s(payload_error(e)));
                                 }
                             }
                         });
-                        ui.add_space(6.0);
-                        self.payload_form(ui);
-                        if let Some(Err(BuildError::Payload(e))) = self.preview.as_ref().map(|p| p.result.as_ref().map(|_| ())) {
-                            if !matches!(e, PayloadError::Empty) {
-                                ui.colored_label(WARN, self.s(payload_error(e)));
-                            }
-                        }
+                        ui.add_space(10.0);
+                        card(ui, |ui| self.style_form(ui, now));
                     });
-                    ui.add_space(10.0);
-                    card(ui, |ui| self.style_form(ui, now));
-                });
             });
 
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(PAPER_BG).inner_margin(Margin::same(18))).show(ui, |ui| {
-            ui.vertical_centered(|ui| {
-                let avail = ui.available_size();
-                let side = (avail.y - 150.0).min(avail.x - 40.0).clamp(220.0, 560.0);
-                let mut ok = false;
-                match self.preview.as_ref().map(|p| &p.result) {
-                    Some(Ok((b, tex))) => {
-                        egui::Frame::new()
-                            .fill(Color32::from_rgb(0xee, 0xe9, 0xdf))
-                            .corner_radius(CornerRadius::same(18))
-                            .inner_margin(Margin::same(14))
-                            .show(ui, |ui| {
-                                ui.add(egui::Image::new(tex).fit_to_exact_size(Vec2::splat(side)));
-                            });
-                        ui.add_space(8.0);
-                        match &b.scan {
-                            Scan::Ok => {
-                                ok = true;
-                                badge(ui, true, self.s(S::Scans_ok));
+        egui::CentralPanel::default()
+            .frame(
+                egui::Frame::new()
+                    .fill(PAPER_BG)
+                    .inner_margin(Margin::same(18)),
+            )
+            .show(ui, |ui| {
+                ui.vertical_centered(|ui| {
+                    let avail = ui.available_size();
+                    let side = (avail.y - 150.0).min(avail.x - 40.0).clamp(220.0, 560.0);
+                    let mut ok = false;
+                    match self.preview.as_ref().map(|p| &p.result) {
+                        Some(Ok((b, tex))) => {
+                            egui::Frame::new()
+                                .fill(Color32::from_rgb(0xee, 0xe9, 0xdf))
+                                .corner_radius(CornerRadius::same(18))
+                                .inner_margin(Margin::same(14))
+                                .show(ui, |ui| {
+                                    ui.add(
+                                        egui::Image::new(tex).fit_to_exact_size(Vec2::splat(side)),
+                                    );
+                                });
+                            ui.add_space(8.0);
+                            match &b.scan {
+                                Scan::Ok => {
+                                    ok = true;
+                                    badge(ui, true, self.s(S::Scans_ok));
+                                }
+                                _ => {
+                                    badge(ui, false, self.s(S::Scan_fail));
+                                }
                             }
-                            _ => {
-                                badge(ui, false, self.s(S::Scan_fail));
+                            for w in &b.warnings {
+                                let k = match w {
+                                    StyleWarning::Inverted => S::Warn_inverted,
+                                    StyleWarning::LowContrast => S::Warn_contrast,
+                                    StyleWarning::ThinMargin => S::Warn_margin,
+                                };
+                                ui.colored_label(WARN, self.s(k));
                             }
                         }
-                        for w in &b.warnings {
-                            let k = match w {
-                                StyleWarning::Inverted => S::Warn_inverted,
-                                StyleWarning::LowContrast => S::Warn_contrast,
-                                StyleWarning::ThinMargin => S::Warn_margin,
+                        Some(Err(e)) => {
+                            let (rect, _) =
+                                ui.allocate_exact_size(Vec2::splat(side), egui::Sense::hover());
+                            ui.painter().rect_filled(
+                                rect,
+                                CornerRadius::same(18),
+                                Color32::from_rgb(0xf3, 0xec, 0xdd),
+                            );
+                            let msg = match e {
+                                BuildError::Payload(PayloadError::Empty) => self.s(S::Fix_first),
+                                BuildError::Payload(p) => self.s(payload_error(p)),
+                                BuildError::TooLong => self.s(S::E_long),
+                                BuildError::BadLogo => self.s(S::E_logo),
                             };
-                            ui.colored_label(WARN, self.s(k));
+                            ui.painter().text(
+                                rect.center(),
+                                egui::Align2::CENTER_CENTER,
+                                msg,
+                                egui::FontId::proportional(16.0),
+                                INK,
+                            );
                         }
+                        None => {}
                     }
-                    Some(Err(e)) => {
-                        let (rect, _) = ui.allocate_exact_size(Vec2::splat(side), egui::Sense::hover());
-                        ui.painter().rect_filled(rect, CornerRadius::same(18), Color32::from_rgb(0xf3, 0xec, 0xdd));
-                        let msg = match e {
-                            BuildError::Payload(PayloadError::Empty) => self.s(S::Fix_first),
-                            BuildError::Payload(p) => self.s(payload_error(p)),
-                            BuildError::TooLong => self.s(S::E_long),
-                            BuildError::BadLogo => self.s(S::E_logo),
-                        };
-                        ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, msg, egui::FontId::proportional(16.0), INK);
-                    }
-                    None => {}
-                }
-                ui.add_space(10.0);
-                ui.add_enabled_ui(ok, |ui| {
-                    ui.horizontal(|ui| {
-                        let w = 5.0 * 130.0;
-                        ui.add_space(((ui.available_width() - w) / 2.0).max(0.0));
-                        if ui.add(primary(self.s(S::Save_png))).clicked() {
-                            self.export_png(now);
-                        }
-                        if ui.button(self.s(S::Save_svg)).clicked() {
-                            self.export_svg(now);
-                        }
-                        if ui.button(self.s(S::Copy_image)).clicked() {
-                            self.copy_image(now);
-                        }
-                        if ui.button(self.s(S::Save_to_codes)).clicked() {
-                            self.save_to_codes(now);
-                        }
-                        if ui.button(self.s(S::Print_it)).clicked() {
-                            self.tab = Tab::Print;
-                        }
+                    ui.add_space(10.0);
+                    ui.add_enabled_ui(ok, |ui| {
+                        ui.horizontal(|ui| {
+                            let w = 5.0 * 130.0;
+                            ui.add_space(((ui.available_width() - w) / 2.0).max(0.0));
+                            if ui.add(primary(self.s(S::Save_png))).clicked() {
+                                self.export_png(now);
+                            }
+                            if ui.button(self.s(S::Save_svg)).clicked() {
+                                self.export_svg(now);
+                            }
+                            if ui.button(self.s(S::Copy_image)).clicked() {
+                                self.copy_image(now);
+                            }
+                            if ui.button(self.s(S::Save_to_codes)).clicked() {
+                                self.save_to_codes(now);
+                            }
+                            if ui.button(self.s(S::Print_it)).clicked() {
+                                self.tab = Tab::Print;
+                            }
+                        });
                     });
                 });
             });
-        });
     }
 
     fn payload_form(&mut self, ui: &mut Ui) {
@@ -645,7 +851,12 @@ impl App {
             Payload::Review { url } => {
                 field_hint(ui, l(S::F_review_url), url, "g.page/r/…/review");
             }
-            Payload::Wifi { ssid, password, security, hidden } => {
+            Payload::Wifi {
+                ssid,
+                password,
+                security,
+                hidden,
+            } => {
                 field_hint(ui, l(S::F_ssid), ssid, "Cafe Guest");
                 if *security != WifiSecurity::Open {
                     field(ui, l(S::F_password), password);
@@ -658,7 +869,16 @@ impl App {
                 });
                 ui.checkbox(hidden, l(S::F_hidden));
             }
-            Payload::Contact { name, org, title, phone, email, website, address, note } => {
+            Payload::Contact {
+                name,
+                org,
+                title,
+                phone,
+                email,
+                website,
+                address,
+                note,
+            } => {
                 field(ui, l(S::F_name), name);
                 field(ui, l(S::F_org), org);
                 field(ui, l(S::F_title), title);
@@ -691,35 +911,42 @@ impl App {
         let l = |k| t(lang, k);
         ui.label(RichText::new(l(S::Style)).font(brand(19.0)).color(INK));
         let st = &mut self.design.style;
-        egui::Grid::new("style").num_columns(2).spacing([12.0, 10.0]).show(ui, |ui| {
-            ui.label(l(S::Code_color));
-            ui.color_edit_button_srgb(&mut st.fg);
-            ui.end_row();
-            ui.label(l(S::Background));
-            ui.horizontal(|ui| {
-                let mut transparent = st.bg.is_none();
-                if let Some(bg) = &mut st.bg {
-                    ui.color_edit_button_srgb(bg);
-                }
-                if ui.checkbox(&mut transparent, l(S::Transparent)).changed() {
-                    st.bg = if transparent { None } else { Some([255, 255, 255]) };
-                }
+        egui::Grid::new("style")
+            .num_columns(2)
+            .spacing([12.0, 10.0])
+            .show(ui, |ui| {
+                ui.label(l(S::Code_color));
+                ui.color_edit_button_srgb(&mut st.fg);
+                ui.end_row();
+                ui.label(l(S::Background));
+                ui.horizontal(|ui| {
+                    let mut transparent = st.bg.is_none();
+                    if let Some(bg) = &mut st.bg {
+                        ui.color_edit_button_srgb(bg);
+                    }
+                    if ui.checkbox(&mut transparent, l(S::Transparent)).changed() {
+                        st.bg = if transparent {
+                            None
+                        } else {
+                            Some([255, 255, 255])
+                        };
+                    }
+                });
+                ui.end_row();
+                ui.label(l(S::Dots));
+                ui.horizontal(|ui| {
+                    ui.selectable_value(&mut st.dots, Dots::Square, l(S::Dots_square));
+                    ui.selectable_value(&mut st.dots, Dots::Rounded, l(S::Dots_rounded));
+                    ui.selectable_value(&mut st.dots, Dots::Circle, l(S::Dots_circle));
+                });
+                ui.end_row();
+                ui.label("");
+                ui.checkbox(&mut st.round_corners, l(S::Round_corners));
+                ui.end_row();
+                ui.label(l(S::Margin));
+                ui.add(egui::Slider::new(&mut st.quiet_zone, 1..=8));
+                ui.end_row();
             });
-            ui.end_row();
-            ui.label(l(S::Dots));
-            ui.horizontal(|ui| {
-                ui.selectable_value(&mut st.dots, Dots::Square, l(S::Dots_square));
-                ui.selectable_value(&mut st.dots, Dots::Rounded, l(S::Dots_rounded));
-                ui.selectable_value(&mut st.dots, Dots::Circle, l(S::Dots_circle));
-            });
-            ui.end_row();
-            ui.label("");
-            ui.checkbox(&mut st.round_corners, l(S::Round_corners));
-            ui.end_row();
-            ui.label(l(S::Margin));
-            ui.add(egui::Slider::new(&mut st.quiet_zone, 1..=8));
-            ui.end_row();
-        });
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             ui.label(l(S::Logo));
@@ -740,9 +967,22 @@ impl App {
                 ([0x0d, 0x3b, 0x66], [0xf2, 0xf8, 0xff]),
             ] {
                 let (rect, resp) = ui.allocate_exact_size(Vec2::splat(26.0), egui::Sense::click());
-                ui.painter().rect_filled(rect, CornerRadius::same(13), Color32::from_rgb(bg[0], bg[1], bg[2]));
-                ui.painter().circle_filled(rect.center(), 7.0, Color32::from_rgb(fg[0], fg[1], fg[2]));
-                ui.painter().rect_stroke(rect, CornerRadius::same(13), Stroke::new(1.0, Color32::from_gray(200)), egui::StrokeKind::Inside);
+                ui.painter().rect_filled(
+                    rect,
+                    CornerRadius::same(13),
+                    Color32::from_rgb(bg[0], bg[1], bg[2]),
+                );
+                ui.painter().circle_filled(
+                    rect.center(),
+                    7.0,
+                    Color32::from_rgb(fg[0], fg[1], fg[2]),
+                );
+                ui.painter().rect_stroke(
+                    rect,
+                    CornerRadius::same(13),
+                    Stroke::new(1.0, Color32::from_gray(200)),
+                    egui::StrokeKind::Inside,
+                );
                 if resp.clicked() {
                     self.design.style.fg = fg;
                     self.design.style.bg = Some(bg);
@@ -758,81 +998,116 @@ impl App {
         egui::Panel::left("printform")
             .resizable(false)
             .exact_size(400.0)
-            .frame(egui::Frame::new().fill(PAPER_BG).inner_margin(Margin::same(14)))
+            .frame(
+                egui::Frame::new()
+                    .fill(PAPER_BG)
+                    .inner_margin(Margin::same(14)),
+            )
             .show(ui, |ui| {
-                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                    card(ui, |ui| {
-                        ui.label(RichText::new(l(S::Template)).strong().color(INK));
-                        for (tpl, k) in [(Template::Sign, S::T_sign), (Template::TableTent, S::T_tent), (Template::Cards, S::T_cards), (Template::Stickers, S::T_stickers)] {
-                            changed |= ui.radio_value(&mut self.sheet.template, tpl, l(k)).changed();
-                        }
-                        ui.add_space(6.0);
-                        ui.label(RichText::new(l(S::Paper)).strong().color(INK));
-                        ui.horizontal(|ui| {
-                            changed |= ui.radio_value(&mut self.sheet.paper, Paper::Letter, "US Letter").changed();
-                            changed |= ui.radio_value(&mut self.sheet.paper, Paper::A4, "A4").changed();
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        card(ui, |ui| {
+                            ui.label(RichText::new(l(S::Template)).strong().color(INK));
+                            for (tpl, k) in [
+                                (Template::Sign, S::T_sign),
+                                (Template::TableTent, S::T_tent),
+                                (Template::Cards, S::T_cards),
+                                (Template::Stickers, S::T_stickers),
+                            ] {
+                                changed |= ui
+                                    .radio_value(&mut self.sheet.template, tpl, l(k))
+                                    .changed();
+                            }
+                            ui.add_space(6.0);
+                            ui.label(RichText::new(l(S::Paper)).strong().color(INK));
+                            ui.horizontal(|ui| {
+                                changed |= ui
+                                    .radio_value(&mut self.sheet.paper, Paper::Letter, "US Letter")
+                                    .changed();
+                                changed |= ui
+                                    .radio_value(&mut self.sheet.paper, Paper::A4, "A4")
+                                    .changed();
+                            });
+                            ui.add_space(6.0);
+                            if field(ui, l(S::Headline), &mut self.sheet.headline) {
+                                changed = true;
+                                self.sheet_user_edited = true;
+                            }
+                            if field_multi(ui, l(S::Details), &mut self.details_text) {
+                                changed = true;
+                                self.sheet_user_edited = true;
+                                self.sheet.details = self
+                                    .details_text
+                                    .lines()
+                                    .map(str::to_string)
+                                    .filter(|s| !s.trim().is_empty())
+                                    .collect();
+                            }
+                            if field(ui, l(S::Footer), &mut self.sheet.footer) {
+                                changed = true;
+                            }
+                            ui.horizontal(|ui| {
+                                ui.label(l(S::Accent));
+                                changed |=
+                                    ui.color_edit_button_srgb(&mut self.sheet.accent).changed();
+                            });
+                            changed |= ui.checkbox(&mut self.sheet.guides, l(S::Guides)).changed();
                         });
-                        ui.add_space(6.0);
-                        if field(ui, l(S::Headline), &mut self.sheet.headline) {
-                            changed = true;
-                            self.sheet_user_edited = true;
-                        }
-                        if field_multi(ui, l(S::Details), &mut self.details_text) {
-                            changed = true;
-                            self.sheet_user_edited = true;
-                            self.sheet.details = self.details_text.lines().map(str::to_string).filter(|s| !s.trim().is_empty()).collect();
-                        }
-                        if field(ui, l(S::Footer), &mut self.sheet.footer) {
-                            changed = true;
-                        }
-                        ui.horizontal(|ui| {
-                            ui.label(l(S::Accent));
-                            changed |= ui.color_edit_button_srgb(&mut self.sheet.accent).changed();
-                        });
-                        changed |= ui.checkbox(&mut self.sheet.guides, l(S::Guides)).changed();
+                        ui.add_space(10.0);
+                        ui.label(RichText::new(l(S::Print_tip)).small().color(INK));
                     });
-                    ui.add_space(10.0);
-                    ui.label(RichText::new(l(S::Print_tip)).small().color(INK));
-                });
             });
         if changed {
             self.sheet_pending = Some(now);
-            ui.ctx().request_repaint_after(std::time::Duration::from_millis(260));
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(260));
         }
         let ok = matches!(self.preview.as_ref().map(|p| &p.result), Some(Ok(_)));
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(PAPER_BG).inner_margin(Margin::same(18))).show(ui, |ui| {
-            ui.vertical_centered(|ui| {
-                if !ok {
-                    ui.add_space(40.0);
-                    ui.label(RichText::new(l(S::Fix_first)).color(INK).size(16.0));
-                    if ui.button(l(S::Tab_make)).clicked() {
-                        self.tab = Tab::Make;
+        egui::CentralPanel::default()
+            .frame(
+                egui::Frame::new()
+                    .fill(PAPER_BG)
+                    .inner_margin(Margin::same(18)),
+            )
+            .show(ui, |ui| {
+                ui.vertical_centered(|ui| {
+                    if !ok {
+                        ui.add_space(40.0);
+                        ui.label(RichText::new(l(S::Fix_first)).color(INK).size(16.0));
+                        if ui.button(l(S::Tab_make)).clicked() {
+                            self.tab = Tab::Make;
+                        }
+                        return;
                     }
-                    return;
-                }
-                let avail = ui.available_size();
-                if let Some((_, tex)) = &self.sheet_tex {
-                    let ts = tex.resolution_vec2();
-                    let scale = ((avail.y - 70.0) / ts.y).min((avail.x - 40.0) / ts.x).min(1.0);
-                    egui::Frame::new().fill(Color32::WHITE).stroke(Stroke::new(1.0, Color32::from_gray(210))).show(ui, |ui| {
-                        ui.add(egui::Image::new(tex).fit_to_exact_size(ts * scale));
+                    let avail = ui.available_size();
+                    if let Some((_, tex)) = &self.sheet_tex {
+                        let ts = tex.resolution_vec2();
+                        let scale = ((avail.y - 70.0) / ts.y)
+                            .min((avail.x - 40.0) / ts.x)
+                            .min(1.0);
+                        egui::Frame::new()
+                            .fill(Color32::WHITE)
+                            .stroke(Stroke::new(1.0, Color32::from_gray(210)))
+                            .show(ui, |ui| {
+                                ui.add(egui::Image::new(tex).fit_to_exact_size(ts * scale));
+                            });
+                    } else {
+                        ui.add_space(60.0);
+                        ui.add(egui::Spinner::new().size(28.0).color(AMBER));
+                    }
+                    ui.add_space(10.0);
+                    ui.horizontal(|ui| {
+                        ui.add_space(((ui.available_width() - 420.0) / 2.0).max(0.0));
+                        if ui.add(primary(l(S::Save_pdf))).clicked() {
+                            self.export_sheet(true, now);
+                        }
+                        if ui.button(l(S::Save_png)).clicked() {
+                            self.export_sheet(false, now);
+                        }
                     });
-                } else {
-                    ui.add_space(60.0);
-                    ui.add(egui::Spinner::new().size(28.0).color(AMBER));
-                }
-                ui.add_space(10.0);
-                ui.horizontal(|ui| {
-                    ui.add_space(((ui.available_width() - 420.0) / 2.0).max(0.0));
-                    if ui.add(primary(l(S::Save_pdf))).clicked() {
-                        self.export_sheet(true, now);
-                    }
-                    if ui.button(l(S::Save_png)).clicked() {
-                        self.export_sheet(false, now);
-                    }
                 });
             });
-        });
     }
 
     fn codes_tab(&mut self, ui: &mut Ui, now: f64) {
@@ -840,61 +1115,96 @@ impl App {
         let lang = self.lang;
         let l = |k| t(lang, k);
         self.thumbs.resize_with(self.library.codes.len(), || None);
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(PAPER_BG).inner_margin(Margin::same(18))).show(ui, |ui| {
-            if self.library.codes.is_empty() {
-                ui.vertical_centered(|ui| {
-                    ui.add_space(80.0);
-                    ui.label(RichText::new(l(S::No_codes)).size(16.0).color(INK));
-                });
-                return;
-            }
-            let mut open = None;
-            let mut del = None;
-            let mut renamed = false;
-            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    for (i, d) in self.library.codes.iter_mut().enumerate() {
-                        let key = serde_json::to_string(&*d).unwrap_or_default();
-                        if self.thumbs[i].as_ref().map(|(k, _)| *k != key).unwrap_or(true) {
-                            if let Ok(b) = core::build(d, 180) {
-                                let ci = egui::ColorImage::from_rgba_unmultiplied([b.image.width() as usize, b.image.height() as usize], b.image.as_raw());
-                                self.thumbs[i] = Some((key, ctx.load_texture(format!("thumb{i}"), ci, TextureOptions::LINEAR)));
-                            }
-                        }
-                        card(ui, |ui| {
-                            ui.set_width(200.0);
-                            ui.vertical_centered(|ui| {
-                                if let Some((_, tex)) = &self.thumbs[i] {
-                                    ui.add(egui::Image::new(tex).fit_to_exact_size(Vec2::splat(150.0)));
+        egui::CentralPanel::default()
+            .frame(
+                egui::Frame::new()
+                    .fill(PAPER_BG)
+                    .inner_margin(Margin::same(18)),
+            )
+            .show(ui, |ui| {
+                if self.library.codes.is_empty() {
+                    ui.vertical_centered(|ui| {
+                        ui.add_space(80.0);
+                        ui.label(RichText::new(l(S::No_codes)).size(16.0).color(INK));
+                    });
+                    return;
+                }
+                let mut open = None;
+                let mut del = None;
+                let mut renamed = false;
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.horizontal_wrapped(|ui| {
+                            for (i, d) in self.library.codes.iter_mut().enumerate() {
+                                let key = serde_json::to_string(&*d).unwrap_or_default();
+                                if self.thumbs[i]
+                                    .as_ref()
+                                    .map(|(k, _)| *k != key)
+                                    .unwrap_or(true)
+                                {
+                                    if let Ok(b) = core::build(d, 180) {
+                                        let ci = egui::ColorImage::from_rgba_unmultiplied(
+                                            [b.image.width() as usize, b.image.height() as usize],
+                                            b.image.as_raw(),
+                                        );
+                                        self.thumbs[i] = Some((
+                                            key,
+                                            ctx.load_texture(
+                                                format!("thumb{i}"),
+                                                ci,
+                                                TextureOptions::LINEAR,
+                                            ),
+                                        ));
+                                    }
                                 }
-                                ui.label(RichText::new(t(lang, kind_label(d.payload.kind()))).small().color(AMBER));
-                                renamed |= ui.add(egui::TextEdit::singleline(&mut d.name).hint_text(l(S::Code_name)).desired_width(180.0)).lost_focus();
-                                ui.horizontal(|ui| {
-                                    if ui.add(primary(l(S::Open))).clicked() {
-                                        open = Some(i);
-                                    }
-                                    if ui.button(l(S::Delete)).clicked() {
-                                        del = Some(i);
-                                    }
+                                card(ui, |ui| {
+                                    ui.set_width(200.0);
+                                    ui.vertical_centered(|ui| {
+                                        if let Some((_, tex)) = &self.thumbs[i] {
+                                            ui.add(
+                                                egui::Image::new(tex)
+                                                    .fit_to_exact_size(Vec2::splat(150.0)),
+                                            );
+                                        }
+                                        ui.label(
+                                            RichText::new(t(lang, kind_label(d.payload.kind())))
+                                                .small()
+                                                .color(AMBER),
+                                        );
+                                        renamed |= ui
+                                            .add(
+                                                egui::TextEdit::singleline(&mut d.name)
+                                                    .hint_text(l(S::Code_name))
+                                                    .desired_width(180.0),
+                                            )
+                                            .lost_focus();
+                                        ui.horizontal(|ui| {
+                                            if ui.add(primary(l(S::Open))).clicked() {
+                                                open = Some(i);
+                                            }
+                                            if ui.button(l(S::Delete)).clicked() {
+                                                del = Some(i);
+                                            }
+                                        });
+                                    });
                                 });
-                            });
+                            }
                         });
-                    }
-                });
+                    });
+                if renamed {
+                    self.save_library(now);
+                }
+                if let Some(i) = open {
+                    self.design = self.library.codes[i].clone();
+                    self.editing = Some(i);
+                    self.sheet_user_edited = false;
+                    self.tab = Tab::Make;
+                }
+                if del.is_some() {
+                    self.confirm_delete = del;
+                }
             });
-            if renamed {
-                self.save_library(now);
-            }
-            if let Some(i) = open {
-                self.design = self.library.codes[i].clone();
-                self.editing = Some(i);
-                self.sheet_user_edited = false;
-                self.tab = Tab::Make;
-            }
-            if del.is_some() {
-                self.confirm_delete = del;
-            }
-        });
     }
 
     fn windows(&mut self, ctx: &egui::Context) {
@@ -902,28 +1212,32 @@ impl App {
         let l = |k| t(lang, k);
         if let Some(i) = self.confirm_delete {
             let mut close = false;
-            egui::Window::new(l(S::Delete)).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
-                ui.label(l(S::Delete_q));
-                ui.horizontal(|ui| {
-                    if ui.add(primary(l(S::Delete))).clicked() && i < self.library.codes.len() {
-                        self.library.codes.remove(i);
-                        if i < self.thumbs.len() {
-                            self.thumbs.remove(i);
-                        }
-                        if self.editing == Some(i) {
-                            self.editing = None;
-                        } else if let Some(e) = self.editing {
-                            if e > i {
-                                self.editing = Some(e - 1);
+            egui::Window::new(l(S::Delete))
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.label(l(S::Delete_q));
+                    ui.horizontal(|ui| {
+                        if ui.add(primary(l(S::Delete))).clicked() && i < self.library.codes.len() {
+                            self.library.codes.remove(i);
+                            if i < self.thumbs.len() {
+                                self.thumbs.remove(i);
                             }
+                            if self.editing == Some(i) {
+                                self.editing = None;
+                            } else if let Some(e) = self.editing {
+                                if e > i {
+                                    self.editing = Some(e - 1);
+                                }
+                            }
+                            close = true;
                         }
-                        close = true;
-                    }
-                    if ui.button(l(S::Cancel)).clicked() {
-                        close = true;
-                    }
+                        if ui.button(l(S::Cancel)).clicked() {
+                            close = true;
+                        }
+                    });
                 });
-            });
             if close {
                 self.confirm_delete = None;
                 let now = ctx.input(|i| i.time);
@@ -958,36 +1272,43 @@ impl App {
         }
         if self.show_licenses {
             let mut open = true;
-            egui::Window::new(l(S::Licenses)).open(&mut open).default_size([560.0, 460.0]).show(ctx, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    ui.label(RichText::new(LICENSES).monospace().size(12.0));
+            egui::Window::new(l(S::Licenses))
+                .open(&mut open)
+                .default_size([560.0, 460.0])
+                .show(ctx, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| {
+                        ui.label(RichText::new(LICENSES).monospace().size(12.0));
+                    });
                 });
-            });
             self.show_licenses = open;
         }
     }
 
     fn draw_toast(&mut self, ctx: &egui::Context, now: f64) {
-        let Some((msg, until, ok)) = self.toast.clone() else { return };
+        let Some((msg, until, ok)) = self.toast.clone() else {
+            return;
+        };
         if now > until {
             self.toast = None;
             return;
         }
         #[allow(deprecated)]
-        egui::Area::new(egui::Id::new("toast")).anchor(egui::Align2::CENTER_BOTTOM, [0.0, -48.0]).show(ctx, |ui| {
-            egui::Frame::new()
-                .fill(if ok { INK } else { WARN })
-                .corner_radius(CornerRadius::same(14))
-                .inner_margin(Margin::symmetric(18, 10))
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(&msg).color(Color32::WHITE));
-                        if until == f64::MAX && ui.small_button("×").clicked() {
-                            self.toast = None;
-                        }
+        egui::Area::new(egui::Id::new("toast"))
+            .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -48.0])
+            .show(ctx, |ui| {
+                egui::Frame::new()
+                    .fill(if ok { INK } else { WARN })
+                    .corner_radius(CornerRadius::same(14))
+                    .inner_margin(Margin::symmetric(18, 10))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new(&msg).color(Color32::WHITE));
+                            if until == f64::MAX && ui.small_button("×").clicked() {
+                                self.toast = None;
+                            }
+                        });
                     });
-                });
-        });
+            });
         if until != f64::MAX {
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
         }
@@ -999,25 +1320,42 @@ fn badge(ui: &mut Ui, ok: bool, msg: &str) {
     let color = if ok { OK_GREEN } else { WARN };
     ui.horizontal(|ui| {
         let font = egui::FontId::proportional(16.0);
-        let galley = ui.painter().layout_no_wrap(msg.to_string(), font.clone(), color);
+        let galley = ui
+            .painter()
+            .layout_no_wrap(msg.to_string(), font.clone(), color);
         let total = 26.0 + galley.size().x;
         ui.add_space(((ui.available_width() - total) / 2.0).max(0.0));
         let (r, _) = ui.allocate_exact_size(Vec2::splat(20.0), egui::Sense::hover());
         let c = r.center();
         ui.painter().circle_filled(c, 10.0, color);
         if ok {
-            ui.painter().line_segment([c + Vec2::new(-4.5, 0.5), c + Vec2::new(-1.2, 3.8)], Stroke::new(2.2, Color32::WHITE));
-            ui.painter().line_segment([c + Vec2::new(-1.2, 3.8), c + Vec2::new(4.8, -3.6)], Stroke::new(2.2, Color32::WHITE));
+            ui.painter().line_segment(
+                [c + Vec2::new(-4.5, 0.5), c + Vec2::new(-1.2, 3.8)],
+                Stroke::new(2.2, Color32::WHITE),
+            );
+            ui.painter().line_segment(
+                [c + Vec2::new(-1.2, 3.8), c + Vec2::new(4.8, -3.6)],
+                Stroke::new(2.2, Color32::WHITE),
+            );
         } else {
-            ui.painter().line_segment([c + Vec2::new(0.0, -5.0), c + Vec2::new(0.0, 1.5)], Stroke::new(2.4, Color32::WHITE));
-            ui.painter().circle_filled(c + Vec2::new(0.0, 5.0), 1.4, Color32::WHITE);
+            ui.painter().line_segment(
+                [c + Vec2::new(0.0, -5.0), c + Vec2::new(0.0, 1.5)],
+                Stroke::new(2.4, Color32::WHITE),
+            );
+            ui.painter()
+                .circle_filled(c + Vec2::new(0.0, 5.0), 1.4, Color32::WHITE);
         }
         ui.label(RichText::new(msg).font(font).color(color).strong());
     });
 }
 
 fn primary(text: &str) -> egui::Button<'static> {
-    egui::Button::new(RichText::new(text.to_string()).color(Color32::WHITE).strong()).fill(AMBER)
+    egui::Button::new(
+        RichText::new(text.to_string())
+            .color(Color32::WHITE)
+            .strong(),
+    )
+    .fill(AMBER)
 }
 
 fn kind_label(k: Kind) -> S {

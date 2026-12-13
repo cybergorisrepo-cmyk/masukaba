@@ -33,9 +33,15 @@ fn decode_zxing(img: &RgbaImage) -> Option<String> {
     let mut hints = rxing::DecodeHints::default()
         .with(rxing::DecodeHintValue::TryHarder(true))
         .with(rxing::DecodeHintValue::CharacterSet("UTF-8".to_string()));
-    rxing::helpers::detect_in_luma_with_hints(luma(img), w, h, Some(rxing::BarcodeFormat::QR_CODE), &mut hints)
-        .ok()
-        .map(|r| r.getText().to_string())
+    rxing::helpers::detect_in_luma_with_hints(
+        luma(img),
+        w,
+        h,
+        Some(rxing::BarcodeFormat::QR_CODE),
+        &mut hints,
+    )
+    .ok()
+    .map(|r| r.getText().to_string())
 }
 
 pub fn decode(img: &RgbaImage) -> Vec<String> {
@@ -48,7 +54,11 @@ pub fn decode(img: &RgbaImage) -> Vec<String> {
         (0.299 * c(p[0]) + 0.587 * c(p[1]) + 0.114 * c(p[2])) as u8
     };
     let mut prep = rqrr::PreparedImage::prepare_from_greyscale(w as usize, h as usize, grey);
-    out.extend(prep.detect_grids().into_iter().filter_map(|g| g.decode().ok().map(|(_, s)| s)));
+    out.extend(
+        prep.detect_grids()
+            .into_iter()
+            .filter_map(|g| g.decode().ok().map(|(_, s)| s)),
+    );
     out
 }
 
@@ -60,7 +70,12 @@ pub fn check(img: &RgbaImage, expected: &str) -> Scan {
     if !found.iter().any(|s| s == expected) {
         let (w, h) = img.dimensions();
         for f in [0.5f32, 0.35] {
-            let small = image::imageops::resize(img, ((w as f32 * f) as u32).max(64), ((h as f32 * f) as u32).max(64), image::imageops::FilterType::Triangle);
+            let small = image::imageops::resize(
+                img,
+                ((w as f32 * f) as u32).max(64),
+                ((h as f32 * f) as u32).max(64),
+                image::imageops::FilterType::Triangle,
+            );
             found.extend(decode(&small));
             if found.iter().any(|s| s == expected) {
                 break;

@@ -29,7 +29,12 @@ pub struct Design {
 
 impl Design {
     pub fn new(payload: Payload) -> Self {
-        Design { name: String::new(), payload, style: Style::default(), logo_png: None }
+        Design {
+            name: String::new(),
+            payload,
+            style: Style::default(),
+            logo_png: None,
+        }
     }
 }
 
@@ -50,14 +55,34 @@ pub struct Built {
 }
 
 pub fn load_logo(png_or_jpeg: &[u8]) -> Result<RgbaImage, BuildError> {
-    image::load_from_memory(png_or_jpeg).map(|i| i.to_rgba8()).map_err(|_| BuildError::BadLogo)
+    // Refuse oversized pictures (and "decompression bombs") before decoding.
+    if png_or_jpeg.len() > 20 * 1024 * 1024 {
+        return Err(BuildError::BadLogo);
+    }
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(8192);
+    limits.max_image_height = Some(8192);
+    limits.max_alloc = Some(300 * 1024 * 1024);
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(png_or_jpeg))
+        .with_guessed_format()
+        .map_err(|_| BuildError::BadLogo)?;
+    reader.limits(limits);
+    reader
+        .decode()
+        .map(|i| i.to_rgba8())
+        .map_err(|_| BuildError::BadLogo)
 }
 
 /// Re-encodes any supported logo picture as a small PNG (max 512 px) for saving.
 pub fn normalize_logo(bytes: &[u8]) -> Result<Vec<u8>, BuildError> {
     let img = load_logo(bytes)?;
     let img = if img.width().max(img.height()) > 512 {
-        image::imageops::resize(&img, 512.min(img.width()), 512.min(img.height()), image::imageops::FilterType::Lanczos3)
+        image::imageops::resize(
+            &img,
+            512.min(img.width()),
+            512.min(img.height()),
+            image::imageops::FilterType::Lanczos3,
+        )
     } else {
         img
     };
@@ -71,7 +96,8 @@ pub fn normalize_logo(bytes: &[u8]) -> Result<Vec<u8>, BuildError> {
         img
     };
     let mut out = Vec::new();
-    img.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).map_err(|_| BuildError::BadLogo)?;
+    img.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)
+        .map_err(|_| BuildError::BadLogo)?;
     Ok(out)
 }
 
@@ -86,12 +112,19 @@ pub fn build(d: &Design, size: u32) -> Result<Built, BuildError> {
     let image = render::raster(&m, &d.style, size, logo.as_ref());
     // Scan-check on a copy flattened onto the background a printer/screen would use.
     let scan = verify::check(&image, &text);
-    Ok(Built { warnings: d.style.warnings(), text, matrix: m, image, scan })
+    Ok(Built {
+        warnings: d.style.warnings(),
+        text,
+        matrix: m,
+        image,
+        scan,
+    })
 }
 
 pub fn png_bytes(img: &RgbaImage) -> Vec<u8> {
     let mut out = Vec::new();
-    img.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).expect("in-memory PNG");
+    img.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)
+        .expect("in-memory PNG");
     out
 }
 

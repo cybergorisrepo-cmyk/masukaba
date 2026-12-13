@@ -26,7 +26,10 @@ impl Lang {
     }
     /// Picks the system language from the usual environment hints; English otherwise.
     pub fn detect() -> Lang {
-        let v = std::env::var("LANG").or_else(|_| std::env::var("LC_ALL")).unwrap_or_default().to_lowercase();
+        let v = std::env::var("LANG")
+            .or_else(|_| std::env::var("LC_ALL"))
+            .unwrap_or_default()
+            .to_lowercase();
         Self::from_code(&v).unwrap_or_else(|| windows_ui_lang().unwrap_or(Lang::En))
     }
     fn from_code(v: &str) -> Option<Lang> {
@@ -194,7 +197,13 @@ mod tests {
     fn no_empty_strings() {
         // Spot-check a few keys in every language (the macro guarantees all are present).
         for l in Lang::ALL {
-            for s in [S::Getting_ready, S::Scans_ok, S::About_text, S::Oops, S::H_wifi] {
+            for s in [
+                S::Getting_ready,
+                S::Scans_ok,
+                S::About_text,
+                S::Oops,
+                S::H_wifi,
+            ] {
                 assert!(!t(l, s).trim().is_empty());
             }
         }
