@@ -12,7 +12,7 @@ arboard = "3.7.0"
 eframe = { version = "0.38.0", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "clipboard", "accesskit"] }
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp"] }
 log = "0.4.35"
-masukaba-core = { version = "0.1.0", path = "../core" }
+masukaba-core = { version = "0.2.0", path = "../core" }
 rfd = "0.18.0"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"

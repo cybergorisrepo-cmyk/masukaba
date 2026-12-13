@@ -25,25 +25,50 @@ All crates below are used under a permissive license. Where a crate offers a cho
 | ab_glyph v0.2.33 | Apache-2.0 |
 | ab_glyph_rasterizer v0.1.10 | Apache-2.0 |
 | accesskit v0.25.2 | MIT OR Apache-2.0 |
+| accesskit_atspi_common v0.21.2 | MIT OR Apache-2.0 |
+| accesskit_consumer v0.39.3 | MIT OR Apache-2.0 |
+| accesskit_unix v0.24.2 | MIT OR Apache-2.0 |
+| accesskit_windows v0.35.3 | MIT OR Apache-2.0 |
+| accesskit_winit v0.34.3 | Apache-2.0 |
 | adler2 v2.0.1 | 0BSD OR MIT OR Apache-2.0 |
 | ahash v0.8.17 | MIT OR Apache-2.0 |
 | aho-corasick v1.1.5 | Unlicense OR MIT |
 | arboard v3.7.0 | MIT OR Apache-2.0 |
 | arrayvec v0.7.9 | MIT OR Apache-2.0 |
 | as-raw-xcb-connection v1.0.1 | MIT OR Apache-2.0 |
+| async-broadcast v0.7.2 | MIT OR Apache-2.0 |
+| async-channel v2.5.0 | Apache-2.0 OR MIT |
+| async-executor v1.14.1 | Apache-2.0 OR MIT |
+| async-io v2.6.0 | Apache-2.0 OR MIT |
+| async-lock v3.5.0 | Apache-2.0 OR MIT |
+| async-process v2.6.0 | Apache-2.0 OR MIT |
+| async-recursion v1.2.0 | MIT OR Apache-2.0 |
+| async-signal v0.2.15 | Apache-2.0 OR MIT |
+| async-task v4.8.0 | Apache-2.0 OR MIT |
+| async-trait v0.1.92 | MIT OR Apache-2.0 |
+| atomic-waker v1.1.2 | Apache-2.0 OR MIT |
+| atspi v0.29.0 | Apache-2.0 OR MIT |
+| atspi-common v0.13.0 | Apache-2.0 OR MIT |
+| atspi-proxies v0.13.0 | Apache-2.0 OR MIT |
 | bitflags v2.13.2 | MIT OR Apache-2.0 |
+| blocking v1.7.0 | Apache-2.0 OR MIT |
 | bytemuck v1.25.2 | Zlib OR Apache-2.0 OR MIT |
 | bytemuck_derive v1.12.1 | Zlib OR Apache-2.0 OR MIT |
 | byteorder-lite v0.1.0 | Unlicense OR MIT |
 | calloop v0.13.0 | MIT |
+| calloop v0.14.5 | MIT |
 | calloop-wayland-source v0.3.0 | MIT |
+| calloop-wayland-source v0.4.2 | MIT |
 | cfg-if v1.0.5 | MIT OR Apache-2.0 |
 | chrono v0.4.46 | MIT OR Apache-2.0 |
 | clipboard-win v5.5.0 | BSL-1.0 |
 | codepage-437 v0.1.0 | MIT |
 | color v0.3.3 | Apache-2.0 OR MIT |
+| color_quant v1.1.0 | MIT |
+| concurrent-queue v2.5.0 | Apache-2.0 OR MIT |
 | core_detect v1.0.0 | MIT/Apache-2.0 |
 | crc32fast v1.5.6 | MIT OR Apache-2.0 |
+| crossbeam-utils v0.8.23 | MIT OR Apache-2.0 |
 | cursor-icon v1.2.0 | MIT OR Apache-2.0 OR Zlib |
 | dlib v0.5.3 | MIT |
 | document-features v0.2.12 | MIT OR Apache-2.0 |
@@ -57,21 +82,38 @@ All crates below are used under a permissive license. Where a crate offers a cho
 | either v1.19.0 | MIT OR Apache-2.0 |
 | emath v0.38.0 | MIT OR Apache-2.0 |
 | encoding_rs v0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause |
+| endi v1.1.1 | MIT |
+| enumflags2 v0.7.12 | MIT OR Apache-2.0 |
+| enumflags2_derive v0.7.12 | MIT OR Apache-2.0 |
 | epaint v0.38.0 | MIT OR Apache-2.0 |
 | epaint_default_fonts v0.38.0 | (MIT OR Apache-2.0) AND OFL-1.1 AND Ubuntu-font-1.0 |
+| equivalent v1.0.3 | Apache-2.0 OR MIT |
+| errno v0.3.15 | MIT OR Apache-2.0 |
 | error-code v3.4.0 | BSL-1.0 |
 | euclid v0.22.14 | MIT OR Apache-2.0 |
+| event-listener v5.4.2 | Apache-2.0 OR MIT |
+| event-listener-strategy v0.5.4 | Apache-2.0 OR MIT |
+| fastrand v2.5.0 | Apache-2.0 OR MIT |
 | fdeflate v0.3.7 | MIT OR Apache-2.0 |
 | fearless_simd v1.3.0 | Apache-2.0 OR MIT |
 | fearless_simd_macros v0.1.0 | Apache-2.0 OR MIT |
+| fixedbitset v0.5.9 | MIT OR Apache-2.0 |
 | flate2 v1.1.11 | MIT OR Apache-2.0 |
+| foldhash v0.1.5 | Zlib |
 | foldhash v0.2.0 | Zlib |
 | font-types v0.12.7 | MIT OR Apache-2.0 |
+| futures-core v0.3.34 | MIT OR Apache-2.0 |
+| futures-io v0.3.34 | MIT OR Apache-2.0 |
+| futures-lite v2.7.0 | Apache-2.0 OR MIT |
+| futures-macro v0.3.34 | MIT OR Apache-2.0 |
+| futures-task v0.3.34 | MIT OR Apache-2.0 |
+| futures-util v0.3.34 | MIT OR Apache-2.0 |
 | g2gen v1.2.2 | MIT/Apache-2.0 |
 | g2p v1.2.2 | MIT/Apache-2.0 |
 | g2poly v1.2.2 | MIT/Apache-2.0 |
 | gethostname v1.1.0 | Apache-2.0 |
 | getrandom v0.4.4 | MIT OR Apache-2.0 |
+| gif v0.14.2 | MIT OR Apache-2.0 |
 | glow v0.17.0 | MIT OR Apache-2.0 OR Zlib |
 | glutin v0.32.3 | Apache-2.0 |
 | glutin-winit v0.5.0 | MIT |
@@ -80,9 +122,13 @@ All crates below are used under a permissive license. Where a crate offers a cho
 | glutin_wgl_sys v0.6.1 | Apache-2.0 |
 | guillotiere v0.7.0 | MIT/Apache-2.0 |
 | harfrust v0.15.0 | MIT |
+| hashbrown v0.15.5 | MIT OR Apache-2.0 |
 | hashbrown v0.17.2 | MIT OR Apache-2.0 |
+| hex v0.4.3 | MIT OR Apache-2.0 |
 | iana-time-zone v0.1.65 | MIT OR Apache-2.0 |
 | image v0.25.10 | MIT OR Apache-2.0 |
+| image-webp v0.2.5 | MIT OR Apache-2.0 |
+| indexmap v2.15.0 | Apache-2.0 OR MIT |
 | itertools v0.15.0 | MIT OR Apache-2.0 |
 | itoa v1.0.19 | MIT OR Apache-2.0 |
 | kurbo v0.13.1 | Apache-2.0 OR MIT |
@@ -102,6 +148,7 @@ All crates below are used under a permissive license. Where a crate offers a cho
 | moxcms v0.8.2 | BSD-3-Clause OR Apache-2.0 |
 | multiversion_no_op v1.0.0 | Apache-2.0 OR MIT |
 | nohash-hasher v0.2.0 | Apache-2.0 OR MIT |
+| nom v8.0.0 | MIT |
 | num v0.4.3 | MIT OR Apache-2.0 |
 | num-bigint v0.4.8 | MIT OR Apache-2.0 |
 | num-complex v0.4.6 | MIT OR Apache-2.0 |
@@ -110,20 +157,31 @@ All crates below are used under a permissive license. Where a crate offers a cho
 | num-rational v0.4.2 | MIT OR Apache-2.0 |
 | num-traits v0.2.19 | MIT OR Apache-2.0 |
 | once_cell v1.21.4 | MIT OR Apache-2.0 |
+| ordered-stream v0.2.0 | MIT OR Apache-2.0 |
+| os_pipe v1.2.4 | MIT |
 | owned_ttf_parser v0.25.3 | Apache-2.0 |
+| parking v2.2.1 | Apache-2.0 OR MIT |
 | parking_lot v0.12.5 | MIT OR Apache-2.0 |
 | parking_lot_core v0.9.12 | MIT OR Apache-2.0 |
 | peniko v0.6.1 | Apache-2.0 OR MIT |
 | percent-encoding v2.3.2 | MIT OR Apache-2.0 |
+| petgraph v0.8.3 | MIT OR Apache-2.0 |
+| phf v0.14.0 | MIT |
+| phf_generator v0.14.0 | MIT |
+| phf_macros v0.14.0 | MIT |
+| phf_shared v0.14.0 | MIT |
 | pin-project-lite v0.2.19 | Apache-2.0 OR MIT |
+| piper v0.2.5 | MIT OR Apache-2.0 |
 | png v0.18.1 | MIT OR Apache-2.0 |
 | polling v3.12.0 | Apache-2.0 OR MIT |
 | pollster v1.0.3 | MIT OR Apache-2.0 |
 | polycool v0.4.0 | MIT OR Apache-2.0 |
+| proc-macro-crate v3.5.0 | MIT OR Apache-2.0 |
 | proc-macro2 v1.0.107 | MIT OR Apache-2.0 |
 | profiling v1.0.18 | MIT OR Apache-2.0 |
 | pxfm v0.2.1 | BSD-3-Clause OR Apache-2.0 |
 | qrcode v0.15.0 | MIT OR Apache-2.0 |
+| quick-error v2.0.1 | MIT/Apache-2.0 |
 | quick-xml v0.41.0 | MIT |
 | quote v1.0.47 | MIT OR Apache-2.0 |
 | raw-window-handle v0.6.2 | MIT OR Apache-2.0 OR Zlib |
@@ -143,12 +201,17 @@ All crates below are used under a permissive license. Where a crate offers a cho
 | serde_core v1.0.230 | MIT OR Apache-2.0 |
 | serde_derive v1.0.230 | MIT OR Apache-2.0 |
 | serde_json v1.0.157 | MIT OR Apache-2.0 |
+| serde_repr v0.1.21 | MIT OR Apache-2.0 |
+| signal-hook-registry v1.4.9 | MIT OR Apache-2.0 |
 | simd-adler32 v0.3.10 | MIT |
 | simdutf8 v0.1.5 | MIT OR Apache-2.0 |
+| siphasher v1.0.5 | MIT OR Apache-2.0 |
 | skrifa v0.49.0 | MIT OR Apache-2.0 |
 | slab v0.4.12 | MIT |
 | smallvec v1.16.6 | MIT OR Apache-2.0 |
 | smithay-client-toolkit v0.19.2 | MIT |
+| smithay-client-toolkit v0.20.0 | MIT |
+| smithay-clipboard v0.7.3 | MIT |
 | smol_str v0.2.2 | MIT OR Apache-2.0 |
 | stable_deref_trait v1.2.1 | MIT OR Apache-2.0 |
 | static_assertions v1.1.0 | MIT OR Apache-2.0 |
@@ -159,8 +222,13 @@ All crates below are used under a permissive license. Where a crate offers a cho
 | thiserror v2.0.21 | MIT OR Apache-2.0 |
 | thiserror-impl v1.0.69 | MIT OR Apache-2.0 |
 | thiserror-impl v2.0.21 | MIT OR Apache-2.0 |
+| toml_datetime v1.1.3+spec-1.1.0 | MIT OR Apache-2.0 |
+| toml_edit v0.25.21+spec-1.1.0 | MIT OR Apache-2.0 |
+| toml_parser v1.1.7+spec-1.1.0 | MIT OR Apache-2.0 |
 | tracing v0.1.44 | MIT |
+| tracing-attributes v0.1.32 | MIT |
 | tracing-core v0.1.37 | MIT |
+| tree_magic_mini v3.2.2 | MIT |
 | ttf-parser v0.25.1 | MIT OR Apache-2.0 |
 | unicode-general-category v1.1.0 | Apache-2.0 |
 | unicode-ident v1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
@@ -174,17 +242,32 @@ All crates below are used under a permissive license. Where a crate offers a cho
 | wayland-csd-frame v0.3.0 | MIT |
 | wayland-cursor v0.31.14 | MIT |
 | wayland-protocols v0.32.13 | MIT |
+| wayland-protocols-experimental v20250721.0.1 | MIT |
+| wayland-protocols-misc v0.3.12 | MIT |
 | wayland-protocols-plasma v0.3.12 | MIT |
 | wayland-protocols-wlr v0.3.12 | MIT |
 | wayland-scanner v0.31.11 | MIT |
 | wayland-sys v0.31.11 | MIT |
 | web-time v1.1.0 | MIT OR Apache-2.0 |
+| weezl v0.1.12 | MIT OR Apache-2.0 |
+| windows v0.62.2 | MIT OR Apache-2.0 |
+| windows-collections v0.3.2 | MIT OR Apache-2.0 |
+| windows-core v0.62.2 | MIT OR Apache-2.0 |
+| windows-future v0.3.2 | MIT OR Apache-2.0 |
+| windows-implement v0.60.2 | MIT OR Apache-2.0 |
+| windows-interface v0.59.3 | MIT OR Apache-2.0 |
 | windows-link v0.2.1 | MIT OR Apache-2.0 |
+| windows-numerics v0.3.1 | MIT OR Apache-2.0 |
+| windows-result v0.4.1 | MIT OR Apache-2.0 |
+| windows-strings v0.5.1 | MIT OR Apache-2.0 |
 | windows-sys v0.52.0 | MIT OR Apache-2.0 |
 | windows-sys v0.61.2 | MIT OR Apache-2.0 |
 | windows-targets v0.52.6 | MIT OR Apache-2.0 |
+| windows-threading v0.2.1 | MIT OR Apache-2.0 |
 | windows_x86_64_gnu v0.52.6 | MIT OR Apache-2.0 |
 | winit v0.30.13 | Apache-2.0 |
+| winnow v1.0.5 | MIT |
+| wl-clipboard-rs v0.9.5 | MIT OR Apache-2.0 |
 | x11-dl v2.21.0 | MIT |
 | x11rb v0.13.2 | MIT OR Apache-2.0 |
 | x11rb-protocol v0.13.2 | MIT OR Apache-2.0 |
@@ -193,12 +276,22 @@ All crates below are used under a permissive license. Where a crate offers a cho
 | xkeysym v0.2.1 | MIT OR Apache-2.0 OR Zlib |
 | yoke v0.8.4 | Unicode-3.0 |
 | yoke-derive v0.8.4 | Unicode-3.0 |
+| zbus v5.19.0 | MIT |
+| zbus-lockstep v0.5.2 | MIT |
+| zbus-lockstep-macros v0.5.2 | MIT |
+| zbus_macros v5.19.0 | MIT |
+| zbus_names v4.3.5 | MIT |
+| zbus_xml v5.2.1 | MIT |
+| zcheapstr v1.4.0 | MIT |
 | zerocopy v0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT |
 | zerofrom v0.1.8 | Unicode-3.0 |
 | zerofrom-derive v0.1.8 | Unicode-3.0 |
 | zmij v1.0.23 | MIT |
 | zune-core v0.5.4 | MIT OR Apache-2.0 OR Zlib |
 | zune-jpeg v0.5.15 | MIT OR Apache-2.0 OR Zlib |
+| zvariant v5.15.1 | MIT |
+| zvariant_derive v5.15.1 | MIT |
+| zvariant_utils v4.2.0 | MIT |
 
 Copies of the MIT and Apache-2.0 texts: see each crate on https://crates.io, and LICENSE in this repository for Apache-2.0.
 

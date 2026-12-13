@@ -84,6 +84,7 @@ pub struct App {
     icon_tex: Option<TextureHandle>,
     show_about: bool,
     show_licenses: bool,
+    confirm_kit_delete: Option<usize>,
     confirm_delete: Option<usize>,
     thumbs: Vec<Option<(String, TextureHandle)>>,
     show_shortcuts: bool,
@@ -137,6 +138,7 @@ impl App {
             icon_tex,
             show_about: false,
             show_licenses: false,
+            confirm_kit_delete: None,
             confirm_delete: None,
             thumbs: Vec::new(),
             show_shortcuts: false,
@@ -642,26 +644,61 @@ fn field(ui: &mut Ui, label: &str, value: &mut String) -> bool {
     field_hint(ui, label, value, "")
 }
 
+// Each box is tied to its label so screen readers (Narrator, NVDA) announce its name.
 fn field_hint(ui: &mut Ui, label: &str, value: &mut String, hint: &str) -> bool {
-    ui.label(RichText::new(label).color(ink()).strong());
+    let name = ui.label(RichText::new(label).color(ink()).strong());
     ui.add(
         egui::TextEdit::singleline(value)
             .hint_text(hint)
             .margin(Margin::symmetric(8, 6))
             .desired_width(f32::INFINITY),
     )
+    .labelled_by(name.id)
     .changed()
 }
 
 fn field_multi(ui: &mut Ui, label: &str, value: &mut String) -> bool {
-    ui.label(RichText::new(label).color(ink()).strong());
+    let name = ui.label(RichText::new(label).color(ink()).strong());
     ui.add(
         egui::TextEdit::multiline(value)
             .margin(Margin::symmetric(8, 6))
             .desired_rows(3)
             .desired_width(f32::INFINITY),
     )
+    .labelled_by(name.id)
     .changed()
+}
+
+/// Shows the bundled license notices (Markdown) as formatted text.
+fn markdown_view(ui: &mut Ui, md: &str) {
+    let mut code = false;
+    for line in md.lines() {
+        let t = line.trim_end();
+        if t.trim_start().starts_with("```") {
+            code = !code;
+            continue;
+        }
+        if code {
+            ui.label(RichText::new(t).monospace().size(11.0).color(ink()));
+            continue;
+        }
+        let plain = t.replace("**", "").replace('`', "");
+        if let Some(h) = plain.strip_prefix("### ") {
+            ui.add_space(4.0);
+            ui.label(RichText::new(h).strong().size(14.0).color(ink()));
+        } else if let Some(h) = plain.strip_prefix("## ") {
+            ui.add_space(8.0);
+            ui.label(RichText::new(h).strong().size(16.0).color(AMBER));
+        } else if let Some(h) = plain.strip_prefix("# ") {
+            ui.label(RichText::new(h).strong().size(19.0).color(AMBER));
+        } else if plain.trim().is_empty() {
+            ui.add_space(4.0);
+        } else if let Some(item) = plain.trim_start().strip_prefix("- ") {
+            ui.label(RichText::new(format!("•  {item}")).color(ink()));
+        } else {
+            ui.label(RichText::new(plain).color(ink()));
+        }
+    }
 }
 
 impl eframe::App for App {
@@ -1075,7 +1112,7 @@ impl App {
                 field_hint(ui, l(S::F_start_date), start_date, "2026-12-20");
                 field_hint(ui, l(S::F_start_time), start_time, "7:30 pm");
                 field_hint(ui, l(S::F_end_date), end_date, "");
-                field_hint(ui, l(S::F_end_time), end_time, "9:00 pm");
+                field_hint(ui, l(S::F_end_time), end_time, "8:30 pm");
                 field(ui, l(S::F_place), location);
                 field_multi(ui, l(S::F_note), note);
             }
@@ -1212,7 +1249,6 @@ impl App {
             ui.label(RichText::new(l(S::Kit_hint)).small());
         }
         let mut apply = None;
-        let mut remove = None;
         for (i, k) in self.library.kits.iter().enumerate() {
             ui.horizontal(|ui| {
                 let fg = k.style.fg;
@@ -1235,17 +1271,18 @@ impl App {
                     apply = Some(i);
                 }
                 if ui.small_button("×").on_hover_text(l(S::Delete)).clicked() {
-                    remove = Some(i);
+                    self.confirm_kit_delete = Some(i);
                 }
             });
         }
         ui.horizontal(|ui| {
-            ui.add(
+            let name_box = ui.add(
                 egui::TextEdit::singleline(&mut self.kit_name)
                     .hint_text(l(S::Kit_name))
                     .desired_width(170.0),
             );
-            if ui.button(l(S::Kit_save)).clicked() {
+            let enter = name_box.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            if ui.button(l(S::Kit_save)).clicked() || enter {
                 let name = if self.kit_name.trim().is_empty() {
                     format!("{} {}", l(S::Brand_kit), self.library.kits.len() + 1)
                 } else {
@@ -1270,10 +1307,6 @@ impl App {
             let k = self.library.kits[i].clone();
             self.design.style = k.style;
             self.design.logo_png = k.logo_png;
-        }
-        if let Some(i) = remove {
-            self.library.kits.remove(i);
-            self.save_library(now);
         }
     }
 
@@ -1320,6 +1353,7 @@ impl App {
                             ui.add_space(6.0);
                             ui.label(RichText::new(l(S::Wording)).strong().color(ink()));
                             ui.horizontal_wrapped(|ui| {
+                                ui.spacing_mut().item_spacing = Vec2::new(8.0, 8.0);
                                 for (label, head) in [
                                     (S::W_menu, S::H_menu),
                                     (S::Kind_wifi, S::H_wifi),
@@ -1330,7 +1364,13 @@ impl App {
                                     (S::Kind_contact, S::H_contact),
                                     (S::Kind_link, S::H_link),
                                 ] {
-                                    if ui.small_button(l(label)).clicked() {
+                                    if ui
+                                        .add(
+                                            egui::Button::new(l(label))
+                                                .min_size(Vec2::new(72.0, 28.0)),
+                                        )
+                                        .clicked()
+                                    {
                                         self.sheet.headline = l(head).to_string();
                                         self.sheet_user_edited = true;
                                         changed = true;
@@ -1553,9 +1593,39 @@ impl App {
                 self.save_library(now);
             }
         }
+        if let Some(i) = self.confirm_kit_delete {
+            let mut close = false;
+            let name = self
+                .library
+                .kits
+                .get(i)
+                .map(|k| k.name.clone())
+                .unwrap_or_default();
+            egui::Window::new(l(S::Delete))
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.label(format!("{}: {name}", l(S::Brand_kit)));
+                    ui.horizontal(|ui| {
+                        if ui.add(primary(l(S::Delete))).clicked() && i < self.library.kits.len() {
+                            self.library.kits.remove(i);
+                            close = true;
+                        }
+                        if ui.button(l(S::Cancel)).clicked() {
+                            close = true;
+                        }
+                    });
+                });
+            if close {
+                self.confirm_kit_delete = None;
+                let now = ctx.input(|i| i.time);
+                self.save_library(now);
+            }
+        }
         if self.show_about {
             let mut open = true;
-            egui::Window::new(l(S::About)).open(&mut open).collapsible(false).resizable(false).default_width(460.0).show(ctx, |ui| {
+            egui::Window::new(l(S::About)).open(&mut open).collapsible(false).resizable(false).default_width(460.0).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     if let Some(t) = &self.icon_tex {
                         ui.add(egui::Image::new(t).fit_to_exact_size(Vec2::splat(72.0)));
@@ -1586,8 +1656,25 @@ impl App {
                 .open(&mut open)
                 .collapsible(false)
                 .resizable(false)
+                .min_width(380.0)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
-                    ui.label(RichText::new(l(S::Shortcuts_text)).monospace());
+                    egui::Grid::new("keys")
+                        .num_columns(2)
+                        .spacing([18.0, 8.0])
+                        .show(ui, |ui| {
+                            for line in l(S::Shortcuts_text).lines() {
+                                let (keys, what) = line.split_once("  ").unwrap_or((line, ""));
+                                ui.label(
+                                    RichText::new(keys.trim())
+                                        .strong()
+                                        .color(ink())
+                                        .background_color(chip()),
+                                );
+                                ui.label(RichText::new(what.trim()).color(ink()));
+                                ui.end_row();
+                            }
+                        });
                 });
             self.show_shortcuts = open;
         }
@@ -1595,10 +1682,12 @@ impl App {
             let mut open = true;
             egui::Window::new(l(S::Licenses))
                 .open(&mut open)
-                .default_size([560.0, 460.0])
+                .default_size([600.0, 520.0])
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
                     egui::ScrollArea::vertical().show(ui, |ui| {
-                        ui.label(RichText::new(LICENSES).monospace().size(12.0));
+                        ui.set_width(ui.available_width());
+                        markdown_view(ui, LICENSES);
                     });
                 });
             self.show_licenses = open;

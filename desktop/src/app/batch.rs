@@ -341,7 +341,15 @@ impl App {
                                     match &r.payload {
                                         Ok(p) => {
                                             ui.label(
-                                                RichText::new(l(kind_label(p.kind()))).color(AMBER),
+                                                RichText::new(format!(
+                                                    "✓ {} · {}",
+                                                    l(kind_label(p.kind())),
+                                                    p.summary()
+                                                        .chars()
+                                                        .take(48)
+                                                        .collect::<String>()
+                                                ))
+                                                .color(ok_green()),
                                             );
                                         }
                                         Err(e) => {

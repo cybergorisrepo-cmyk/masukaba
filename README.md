@@ -24,14 +24,26 @@ picture itself, so:
 ## What it does
 
 - Code types: website link, Google review link, Wi-Fi sign-in, contact card
-  (vCard), email, phone, text message, plain text
+  (vCard), email, phone, text message, plain text, **calendar event**, **map
+  location**, **payment link** (PayPal.me, Venmo, Cash App; the code only opens
+  your public page, Masukaba never touches money)
 - Colors, dot shapes (square, rounded, dots), rounded corners, optional logo in
-  the middle
+  the middle, and **brand kits** (save your colors and logo, reuse in one click)
 - **Every code is scan-checked** with a real QR reader before you save it, and
   the app warns about low contrast or inverted colors
-- Export PNG (1200 px), SVG (vector, for print shops), copy to clipboard, share
+- **Scan and check**: open a picture or screenshot of any QR code to see what's
+  inside, with offline warnings for look-alike sites, short links, "dynamic" QR
+  services that can expire, hidden "@" tricks and file downloads. Links are
+  never visited. One click makes a never-expiring copy.
+- **Batch**: paste a list or spreadsheet cells, or open a CSV, and get up to 500
+  codes at once as a ZIP (PNG + SVG) or print sheets (PDF)
+- Export PNG (1200 px), SVG and EPS (vector, for print shops and sign makers),
+  copy to clipboard, share
 - Print-ready sheets as PDF/PNG on US Letter or A4: counter sign, table tent,
-  business cards (10 per page), round stickers (20 per page)
+  flyers (2 per page), mini signs (4 per page), business cards (10 per page),
+  round stickers (20 per page), with quick wording ("Scan for our menu"…)
+- Drag and drop on Windows (picture = logo or scan, CSV = batch); "Share to
+  Masukaba" on Android; dark mode; keyboard shortcuts (F1)
 - "My codes" library on your device
 - English, Español, Français, Português, Deutsch (Android also 日本語)
 
