@@ -1,0 +1,17 @@
+name: Idea or wish
+description: Something you'd like Masukaba to do.
+title: "[Idea] "
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      placeholder: A template for parking signs.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: How would it help you?
+      description: Your business or use helps us decide what to build first.

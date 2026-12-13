@@ -117,9 +117,15 @@ See [PRIVACY.md](PRIVACY.md). Short version: Masukaba collects nothing.
 
 ## Feedback
 
-Settings, then "Send feedback" opens an email to koolhippollc@gmail.com. Bugs
-and ideas are also welcome as GitHub issues. Security problems: see
-[SECURITY.md](SECURITY.md).
+We'd love to hear how Masukaba works for you:
+
+- **Something broken?** [Report a problem](https://github.com/cybergorisrepo-cmyk/masukaba/issues/new?template=bug.yml)
+- **Have an idea?** [Suggest a feature](https://github.com/cybergorisrepo-cmyk/masukaba/issues/new?template=idea.yml)
+- **Questions or show what you made:** [Discussions](https://github.com/cybergorisrepo-cmyk/masukaba/discussions)
+- **No GitHub account?** In the app, Settings > "Send feedback" opens an email to
+  koolhippollc@gmail.com.
+
+Security problems: please report privately, see [SECURITY.md](SECURITY.md).
 
 ## License
 

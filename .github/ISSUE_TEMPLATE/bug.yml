@@ -1,0 +1,40 @@
+name: Something's not working
+description: Tell us what went wrong. No coding knowledge needed.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make Masukaba better! Please don't include private info
+        (passwords, Wi-Fi keys, payment details) in screenshots or text.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you try, and what went wrong?
+      placeholder: I clicked Save PDF and nothing happened.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: dropdown
+    id: device
+    attributes:
+      label: Your device
+      options: [Windows, Mac, Linux, Android, Other]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Masukaba version
+      description: Shown in Settings or About (for example 0.2.0).
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshot or log (optional)
+      description: |
+        Drag a screenshot here. The log file is logs/masukaba.log in the Masukaba data folder (see the README's data folder list).
