@@ -1,0 +1,15 @@
+version: 2
+updates:
+  # GitHub Actions in .github/workflows are pinned to exact commits; Dependabot bumps them.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        patterns: ["*"]
+  # Rust crates (Cargo.lock).
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
