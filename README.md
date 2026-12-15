@@ -138,6 +138,11 @@ affiliated with or endorsed by DENSO WAVE. PayPal, Venmo and Cash App are
 trademarks of their owners; Masukaba only makes codes that open their public
 pages and is not affiliated with them.
 
+**Disclaimer:** Masukaba is provided "as is", without warranty of any kind, as
+the license explains. Always test-scan a code before you print many copies;
+KoolHippo LLC is not responsible for printing costs or codes that point to the
+wrong place.
+
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## More from KoolHippo
