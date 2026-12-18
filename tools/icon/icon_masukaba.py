@@ -1,4 +1,4 @@
-"""Masukaba app icon: the KoolHippo hippo peeking out of a little square box (masu)
+"""Kodzy app icon: the KoolHippo hippo peeking out of a little square box (masu)
 whose front is a QR-style pattern. Original vector artwork made in code.
 Copyright (c) 2026 KoolHippo LLC. All rights reserved (the icon art is NOT covered by
 the source-code license; see BRAND-NOTICE.md).
@@ -69,11 +69,11 @@ def masukaba(small=False):
     return svg(b)
 
 
-icons.APPS["masukaba"] = ("Masukaba", masukaba)
+icons.APPS["masukaba"] = ("Kodzy", masukaba)
 
 if __name__ == "__main__":
     import kh_build_all as kb
-    kb.APPS["masukaba"] = ("Masukaba", "QR code maker", "#d9821a", {kb.D, kb.A})
+    kb.APPS["masukaba"] = ("Kodzy", "QR code maker", "#d9821a", {kb.D, kb.A})
     kb.OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/masukaba-icons"
     kb.build("masukaba")
     print("built", kb.OUT)

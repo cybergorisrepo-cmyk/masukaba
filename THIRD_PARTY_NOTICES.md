@@ -1,6 +1,6 @@
 # Third-party notices
 
-Masukaba is Copyright 2026 KoolHippo LLC and licensed under the Apache License 2.0 (see LICENSE).
+Kodzy is Copyright 2026 KoolHippo LLC and licensed under the Apache License 2.0 (see LICENSE).
 It is built on the open-source work below. Thank you to all of these authors.
 
 QR Code is a registered trademark of DENSO WAVE INCORPORATED.
@@ -18,7 +18,7 @@ QR Code is a registered trademark of DENSO WAVE INCORPORATED.
 
 ## Rust crates (Windows and Linux desktop app and core)
 
-All crates below are used under a permissive license. Where a crate offers a choice, Masukaba uses it under MIT or Apache-2.0 (for `self_cell`, Apache-2.0).
+All crates below are used under a permissive license. Where a crate offers a choice, Kodzy uses it under MIT or Apache-2.0 (for `self_cell`, Apache-2.0).
 
 | Crate | License |
 |---|---|

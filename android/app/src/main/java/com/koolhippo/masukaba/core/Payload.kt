@@ -1,4 +1,4 @@
-// Masukaba - Copyright (C) 2026 KoolHippo LLC. Apache License 2.0.
+// Kodzy - Copyright (C) 2026 KoolHippo LLC. Apache License 2.0.
 package com.koolhippo.masukaba.core
 
 import kotlinx.serialization.SerialName
@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
  */
 enum class Kind { LINK, REVIEW, WIFI, CONTACT, EMAIL, PHONE, SMS, TEXT, EVENT, LOCATION, PAYMENT }
 
-/** Payment apps we link to. Masukaba never handles money: the code opens a public page. */
+/** Payment apps we link to. Kodzy never handles money: the code opens a public page. */
 enum class PayApp(val label: String, val takesAmount: Boolean) {
     PAYPAL("PayPal", true), VENMO("Venmo", false), CASHAPP("Cash App", true)
 }

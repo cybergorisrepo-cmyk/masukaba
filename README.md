@@ -1,11 +1,11 @@
-<p align="center"><img src="docs/img/icon.png" width="110" alt="Masukaba hippo icon"></p>
+<p align="center"><img src="docs/img/icon.png" width="110" alt="Kodzy hippo icon"></p>
 
-# Masukaba
+# Kodzy
 
 **Free QR codes that never expire.** For Windows, Mac, Linux and Android. Made by
 [KoolHippo LLC](https://koolhippo.com/open-source) and given to the community as open source.
 
-**[⬇ Download Masukaba](https://cybergorisrepo-cmyk.github.io/masukaba/)** (picks the right file for your computer, with simple first-open steps) ·
+**[⬇ Download Kodzy](https://cybergorisrepo-cmyk.github.io/masukaba/)** (picks the right file for your computer, with simple first-open steps) ·
 **[📖 Quick guide](docs/GUIDE.md)** (Wi-Fi signs, menus, reviews, batch, checking a code)
 
 <p align="center">
@@ -14,7 +14,7 @@
   <img src="docs/img/batch.webp" width="32%" alt="Many codes from one pasted list">
 </p>
 
-*Masu* (枡) is a little square wooden box from Japan. Masukaba is a hippo who
+*Masu* (枡) is a little square wooden box from Japan. Kodzy is a hippo who
 keeps your codes in one.
 
 ## Why this exists
@@ -24,7 +24,7 @@ sign really points at their server, and when the trial ends or a payment is
 missed, the code stops working. Small businesses find out when customers
 complain.
 
-Masukaba only makes **static** codes. Everything the code needs is inside the
+Kodzy only makes **static** codes. Everything the code needs is inside the
 picture itself, so:
 
 - it works forever, with no account, no subscription and no scan limit
@@ -37,7 +37,7 @@ picture itself, so:
 - Code types: website link, Google review link, Wi-Fi sign-in, contact card
   (vCard), email, phone, text message, plain text, **calendar event**, **map
   location**, **payment link** (PayPal.me, Venmo, Cash App; the code only opens
-  your public page, Masukaba never touches money)
+  your public page, Kodzy never touches money)
 - Colors, dot shapes (square, rounded, dots), rounded corners, optional logo in
   the middle, and **brand kits** (save your colors and logo, reuse in one click)
 - **Every code is scan-checked** with a real QR reader before you save it, and
@@ -54,7 +54,7 @@ picture itself, so:
   flyers (2 per page), mini signs (4 per page), business cards (10 per page),
   round stickers (20 per page), with quick wording ("Scan for our menu"…)
 - Drag and drop on Windows (picture = logo or scan, CSV = batch); "Share to
-  Masukaba" on Android; dark mode; keyboard shortcuts (F1)
+  Kodzy" on Android; dark mode; keyboard shortcuts (F1)
 - "My codes" library on your device
 - English, Español, Français, Português, Deutsch (Android also 日本語)
 
@@ -62,9 +62,9 @@ picture itself, so:
 
 | Computer | File | First time you open it |
 |---|---|---|
-| Windows 10/11 | [Masukaba-Windows.exe](https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Masukaba-Windows.exe) (one file, no install) | If "Windows protected your PC" appears: **More info → Run anyway** |
-| Mac (Apple Silicon + Intel, macOS 11+) | [Masukaba-Mac.dmg](https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Masukaba-Mac.dmg) | Drag to Applications and open it. If the Mac says it can't verify the app: **Done**, then **System Settings → Privacy & Security → Open Anyway**. (macOS 14 and older: right-click → Open.) |
-| Linux x86-64 | [Masukaba-Linux.AppImage](https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Masukaba-Linux.AppImage) | Right-click → Properties → **Allow executing as program**, or `chmod +x`. Ubuntu may need `sudo apt install libfuse2t64` once. |
+| Windows 10/11 | [Kodzy-Windows.exe](https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Kodzy-Windows.exe) (one file, no install) | If "Windows protected your PC" appears: **More info → Run anyway** |
+| Mac (Apple Silicon + Intel, macOS 11+) | [Kodzy-Mac.dmg](https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Kodzy-Mac.dmg) | Drag to Applications and open it. If the Mac says it can't verify the app: **Done**, then **System Settings → Privacy & Security → Open Anyway**. (macOS 14 and older: right-click → Open.) |
+| Linux x86-64 | [Kodzy-Linux.AppImage](https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Kodzy-Linux.AppImage) | Right-click → Properties → **Allow executing as program**, or `chmod +x`. Ubuntu may need `sudo apt install libfuse2t64` once. |
 | Android 8+ | Coming to Google Play | |
 
 Why the warnings? The downloads aren't code-signed yet (signing certificates cost
@@ -113,11 +113,11 @@ cd android
 
 ## Privacy
 
-See [PRIVACY.md](PRIVACY.md). Short version: Masukaba collects nothing.
+See [PRIVACY.md](PRIVACY.md). Short version: Kodzy collects nothing.
 
 ## Feedback
 
-We'd love to hear how Masukaba works for you:
+We'd love to hear how Kodzy works for you:
 
 - **Something broken?** [Report a problem](https://github.com/cybergorisrepo-cmyk/masukaba/issues/new?template=bug.yml)
 - **Have an idea?** [Suggest a feature](https://github.com/cybergorisrepo-cmyk/masukaba/issues/new?template=idea.yml)
@@ -133,12 +133,12 @@ Code: [Apache License 2.0](LICENSE), Copyright 2026 KoolHippo LLC. Third-party
 parts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The name and hippo
 artwork are not covered by the code license: [BRAND-NOTICE.md](BRAND-NOTICE.md).
 
-QR Code is a registered trademark of DENSO WAVE INCORPORATED. Masukaba is not
+QR Code is a registered trademark of DENSO WAVE INCORPORATED. Kodzy is not
 affiliated with or endorsed by DENSO WAVE. PayPal, Venmo and Cash App are
-trademarks of their owners; Masukaba only makes codes that open their public
+trademarks of their owners; Kodzy only makes codes that open their public
 pages and is not affiliated with them.
 
-**Disclaimer:** Masukaba is provided "as is", without warranty of any kind, as
+**Disclaimer:** Kodzy is provided "as is", without warranty of any kind, as
 the license explains. Always test-scan a code before you print many copies;
 KoolHippo LLC is not responsible for printing costs or codes that point to the
 wrong place.
@@ -147,7 +147,7 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## More from KoolHippo
 
-Masukaba is one of KoolHippo's open-source tools. See them all at
+Kodzy is one of KoolHippo's open-source tools. See them all at
 [koolhippo.com/open-source](https://koolhippo.com/open-source), including
 [CryptoLab](https://github.com/cybergorisrepo-cmyk/cryptolab), a free desktop app for
 learning how encryption works by building and breaking it.

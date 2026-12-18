@@ -1,8 +1,8 @@
-# Masukaba privacy policy
+# Kodzy privacy policy
 
 Effective 2026-12-13. Publisher: KoolHippo LLC (koolhippollc@gmail.com).
 
-**Masukaba does not collect, send or sell any personal data.**
+**Kodzy does not collect, send or sell any personal data.**
 
 - No accounts, ads, analytics, crash reporting or tracking of any kind.
 - The Android app has no internet permission. The desktop app has no network

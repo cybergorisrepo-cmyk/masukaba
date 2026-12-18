@@ -1,7 +1,7 @@
 # Security
 
 Please report security problems privately to **koolhippollc@gmail.com** with
-the subject "Masukaba security". We aim to reply within 7 days. Please do not
+the subject "Kodzy security". We aim to reply within 7 days. Please do not
 open a public issue for a vulnerability.
 
 Design notes:

@@ -1,4 +1,4 @@
-// Masukaba - Copyright (C) 2026 KoolHippo LLC. Apache License 2.0.
+// Kodzy - Copyright (C) 2026 KoolHippo LLC. Apache License 2.0.
 package com.koolhippo.masukaba.core
 
 import kotlinx.serialization.Serializable

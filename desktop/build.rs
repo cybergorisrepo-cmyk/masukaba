@@ -1,5 +1,5 @@
 //! Windows: embeds the app icon, manifest (per-monitor DPI, asInvoker, Common
-//! Controls v6) and version info (publisher KoolHippo LLC) into Masukaba.exe.
+//! Controls v6) and version info (publisher KoolHippo LLC) into Kodzy.exe.
 use std::{env, fs, path::PathBuf};
 
 fn main() {
@@ -13,7 +13,7 @@ fn main() {
     fs::copy(dir.join("assets/masukaba.ico"), out.join("app.ico")).expect("copy icon");
     fs::write(
         out.join("app.manifest"),
-        MANIFEST.replace("{APP_ID}", "KoolHippo.Masukaba"),
+        MANIFEST.replace("{APP_ID}", "KoolHippo.Kodzy"),
     )
     .expect("write manifest");
     let major: u16 = env::var("CARGO_PKG_VERSION_MAJOR")
@@ -72,9 +72,9 @@ BEGIN
 END
 "#,
         company = q("KoolHippo LLC"),
-        product = q("Masukaba"),
+        product = q("Kodzy"),
         copyright = q("Copyright (C) 2026 KoolHippo LLC. Apache License 2.0."),
-        exe = "Masukaba",
+        exe = "Kodzy",
     );
     let rc_path = out.join("app.rc");
     fs::write(&rc_path, rc).expect("write rc");

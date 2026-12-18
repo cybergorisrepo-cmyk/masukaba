@@ -664,7 +664,7 @@ impl PdfWriter {
         obj(
             &mut out,
             &mut offsets,
-            format!("<< /Title ({safe}) /Producer (Masukaba by KoolHippo LLC) >>").as_bytes(),
+            format!("<< /Title ({safe}) /Producer (Kodzy by KoolHippo LLC) >>").as_bytes(),
         );
         for (i, (pw, ph, data)) in self.pages.iter().enumerate() {
             let (cid, iid) = (5 + i * 3, 6 + i * 3);
@@ -787,7 +787,7 @@ mod tests {
                     found.iter().any(|s| s == &text),
                     "{t:?} {paper:?}: {found:?}"
                 );
-                let pdf = pdf(&pg, paper, "Masukaba test");
+                let pdf = pdf(&pg, paper, "Kodzy test");
                 assert!(pdf.starts_with(b"%PDF-1.4"));
                 assert!(pdf.ends_with(b"%%EOF\n"));
             }

@@ -331,7 +331,7 @@ pub fn eps(m: &Matrix, style: &Style, logo: Option<&RgbaImage>) -> String {
         size as u32, size as u32
     ));
     s.push_str(&format!("%%HiResBoundingBox: 0 0 {size:.2} {size:.2}\n"));
-    s.push_str("%%Title: QR code made with Masukaba\n%%Creator: Masukaba by KoolHippo LLC\n%%Pages: 1\n%%EndComments\n");
+    s.push_str("%%Title: QR code made with Kodzy\n%%Creator: Kodzy by KoolHippo LLC\n%%Pages: 1\n%%EndComments\n");
     // Flip to a top-left origin and work in module units.
     s.push_str(&format!(
         "gsave 0 {size} translate {u:.6} {neg:.6} scale\n",
@@ -445,7 +445,7 @@ pub fn svg(m: &Matrix, style: &Style, logo_png: Option<&[u8]>) -> String {
     let q = style.quiet_zone as f32;
     let hex = |c: [u8; 3]| format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]);
     let mut s = format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {t} {t}\" width=\"{w}\" height=\"{w}\" shape-rendering=\"{sr}\">\n<title>QR code made with Masukaba (KoolHippo LLC)</title>\n",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {t} {t}\" width=\"{w}\" height=\"{w}\" shape-rendering=\"{sr}\">\n<title>QR code made with Kodzy (KoolHippo LLC)</title>\n",
         t = total,
         w = total * 10,
         sr = if style.dots == Dots::Square && !style.round_corners { "crispEdges" } else { "geometricPrecision" }

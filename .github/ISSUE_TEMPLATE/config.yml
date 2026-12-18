@@ -2,9 +2,9 @@ blank_issues_enabled: false
 contact_links:
   - name: Questions and chat
     url: https://github.com/cybergorisrepo-cmyk/masukaba/discussions
-    about: Ask a question or share how you use Masukaba.
+    about: Ask a question or share how you use Kodzy.
   - name: Email us privately
-    url: mailto:koolhippollc@gmail.com?subject=Masukaba%20feedback
+    url: mailto:koolhippollc@gmail.com?subject=Kodzy%20feedback
     about: Prefer not to use GitHub? Send an email to KoolHippo LLC.
   - name: Security problem
     url: https://github.com/cybergorisrepo-cmyk/masukaba/blob/main/SECURITY.md

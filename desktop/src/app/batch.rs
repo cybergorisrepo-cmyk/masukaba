@@ -114,7 +114,7 @@ fn render(
                 }
                 done.store((c * per + chunk.len()).min(rows.len()), Ordering::Relaxed);
             }
-            pdf.finish(sheet.paper, "Masukaba batch")
+            pdf.finish(sheet.paper, "Kodzy batch")
         }
     };
     std::fs::write(path, bytes).map_err(|e| e.to_string())
