@@ -2,11 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Masukaba</string>
-  <key>CFBundleDisplayName</key><string>Masukaba</string>
+  <key>CFBundleName</key><string>Kodzy</string>
+  <key>CFBundleDisplayName</key><string>Kodzy</string>
   <key>CFBundleIdentifier</key><string>com.koolhippo.masukaba</string>
-  <key>CFBundleExecutable</key><string>Masukaba</string>
-  <key>CFBundleIconFile</key><string>Masukaba</string>
+  <key>CFBundleExecutable</key><string>Kodzy</string>
+  <key>CFBundleIconFile</key><string>Kodzy</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>VERSION</string>
   <key>CFBundleVersion</key><string>VERSION</string>

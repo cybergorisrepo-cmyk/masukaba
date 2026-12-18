@@ -1,4 +1,4 @@
-// Masukaba - Copyright (C) 2026 KoolHippo LLC. Apache License 2.0.
+// Kodzy - Copyright (C) 2026 KoolHippo LLC. Apache License 2.0.
 package com.koolhippo.masukaba.ui
 
 import android.content.Context
@@ -139,7 +139,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-private const val TAG = "Masukaba"
+private const val TAG = "Kodzy"
 private const val PREVIEW_PX = 720
 
 enum class Tab { MAKE, PRINT, BATCH, SCAN, CODES }
@@ -238,7 +238,7 @@ fun detailsFor(ctx: Context, p: Payload): String = when (p.kind) {
 fun makeRisks(p: Payload, built: Built?): List<Risk> =
     if (built != null && (p.kind == Kind.LINK || p.kind == Kind.REVIEW)) linkRisks(built.text) else emptyList()
 
-/** Something another app shared to Masukaba. */
+/** Something another app shared to Kodzy. */
 sealed class Incoming {
     data class Text(val text: String) : Incoming()
     data class Picture(val uri: Uri) : Incoming()
@@ -479,7 +479,7 @@ fun MasukabaApp(incoming: Incoming? = null, onIncomingUsed: () -> Unit = {}) {
                 drawSheet(sheet, build(payload, style, codePx(sheet.template, sheet.paper, dpi), logoPixels(logoPng)).pixels.toBitmap(), dpi)
             }.getOrNull()
         } ?: run { say(R.string.e_save); return@launch }
-        PrintHelper(ctx).apply { scaleMode = PrintHelper.SCALE_MODE_FIT }.printBitmap("Masukaba ${fileStem()}", page)
+        PrintHelper(ctx).apply { scaleMode = PrintHelper.SCALE_MODE_FIT }.printBitmap("Kodzy ${fileStem()}", page)
     }
 
     val dark = when (theme) {
@@ -505,7 +505,7 @@ fun MasukabaApp(incoming: Incoming? = null, onIncomingUsed: () -> Unit = {}) {
                         Image(painterResource(R.drawable.masukaba_logo), null, Modifier.size(36.dp))
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("Masukaba", color = Amber, fontWeight = FontWeight.Bold, fontSize = 21.sp)
+                            Text("Kodzy", color = Amber, fontWeight = FontWeight.Bold, fontSize = 21.sp)
                             Text(stringResource(R.string.tagline), color = Ink, fontSize = 12.sp)
                         }
                     }
@@ -905,7 +905,7 @@ fun CodesScreen(codes: List<Design>, onOpen: (Design) -> Unit, onDelete: (Design
 }
 
 fun feedbackIntent(like: Boolean): Intent {
-    val subject = "Masukaba ${BuildConfig.VERSION_NAME} feedback: ${if (like) "I like it" else "Something's wrong"}"
+    val subject = "Kodzy ${BuildConfig.VERSION_NAME} feedback: ${if (like) "I like it" else "Something's wrong"}"
     val body = "\n\n—\nAndroid ${Build.VERSION.RELEASE}"
     return Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:koolhippollc@gmail.com"))
         .putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, body)
@@ -918,7 +918,7 @@ fun SettingsDialog(theme: ThemeChoice, onTheme: (ThemeChoice) -> Unit, onClose: 
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.close)) } },
-        title = { Text("Masukaba ${BuildConfig.VERSION_NAME}", color = Amber, fontWeight = FontWeight.Bold) },
+        title = { Text("Kodzy ${BuildConfig.VERSION_NAME}", color = Amber, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (licenses) {

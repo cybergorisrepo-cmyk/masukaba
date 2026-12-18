@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+
+### Changed
+- App renamed from Masukaba to Kodzy (display name, store text, docs). App IDs, package names and data file names stay the same so existing installs, saved data and store listings keep working.
 - Security: build workflows are read-only except the step that publishes a release, every GitHub Action is pinned to an exact commit, and Dependabot keeps actions and libraries up to date.
 
 ## 0.2.0 (2026-12-13)

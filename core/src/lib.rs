@@ -1,7 +1,7 @@
-//! Masukaba core: free, open-source QR codes that never expire.
+//! Kodzy core: free, open-source QR codes that never expire.
 //! Copyright (C) 2026 KoolHippo LLC. Licensed under the Apache License 2.0.
 //!
-//! No network code lives here (or anywhere in Masukaba). Codes are *static*: the data is
+//! No network code lives here (or anywhere in Kodzy). Codes are *static*: the data is
 //! in the picture, so nobody can switch them off, cap their scans or redirect them.
 
 pub mod batch;

@@ -1,12 +1,12 @@
 [Desktop Entry]
 Type=Application
-Name=Masukaba
+Name=Kodzy
 GenericName=QR Code Maker
 Comment=Free QR codes that never expire, by KoolHippo LLC
-Exec=Masukaba
+Exec=Kodzy
 Icon=masukaba
 Terminal=false
 StartupNotify=true
-StartupWMClass=Masukaba
+StartupWMClass=Kodzy
 Categories=Graphics;Office;Utility;
 Keywords=QR;QR code;barcode;wifi;menu;

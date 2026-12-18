@@ -95,14 +95,14 @@
     <string name="dislike">Quelque chose cloche</string>
     <string name="feedback_note">Ouvre votre messagerie. Rien n\'est envoyé sans vous.</string>
     <string name="about">À propos</string>
-    <string name="about_text">Masukaba crée des QR codes statiques : l\'information est dans l\'image, donc vos codes n\'expirent jamais et personne ne peut vous faire payer pour les garder actifs. Sans compte, sans pistage, sans internet.</string>
+    <string name="about_text">Kodzy crée des QR codes statiques : l\'information est dans l\'image, donc vos codes n\'expirent jamais et personne ne peut vous faire payer pour les garder actifs. Sans compte, sans pistage, sans internet.</string>
     <string name="open_source">Libre et open source (licence Apache 2.0)</string>
     <string name="promise">Codes statiques · n\'expirent jamais · sans compte · sans pistage · hors ligne</string>
     <string name="licenses">Licences open source</string>
     <string name="settings">Réglages</string>
     <string name="close">Fermer</string>
     <string name="trademark">QR Code is a registered trademark of DENSO WAVE INCORPORATED in Japan and other countries.</string>
-    <string name="tm_kh">Masukaba and the KoolHippo hippo are trademarks of KoolHippo LLC.</string>
+    <string name="tm_kh">Kodzy and the KoolHippo hippo are trademarks of KoolHippo LLC.</string>
     <string name="kind_event">Événement</string>
     <string name="kind_location">Lieu</string>
     <string name="kind_payment">Lien de paiement</string>
@@ -118,7 +118,7 @@
     <string name="f_pay_app">Application</string>
     <string name="f_handle">Votre identifiant ou $cashtag</string>
     <string name="f_amount">Montant (facultatif)</string>
-    <string name="pay_note">Ouvre votre page de paiement publique. Masukaba ne touche jamais à l\'argent. Non affilié à PayPal, Venmo ou Cash App.</string>
+    <string name="pay_note">Ouvre votre page de paiement publique. Kodzy ne touche jamais à l\'argent. Non affilié à PayPal, Venmo ou Cash App.</string>
     <string name="e_date">Écrivez la date ainsi : 2026-12-20.</string>
     <string name="e_time">Écrivez l\'heure ainsi : 19:30.</string>
     <string name="e_end">La fin est avant le début.</string>
@@ -168,7 +168,7 @@
     <string name="r_brand">Mentionne « %1$s » mais n\'est pas le vrai site de %1$s.</string>
     <string name="batch_ready">Codes prêts : %1$d</string>
     <string name="batch_bad">Lignes à corriger (ignorées) : %1$d</string>
-    <string name="scan_intro">Vérifiez un QR code avant de lui faire confiance : choisissez une photo ou une capture, ou partagez-la vers Masukaba depuis une autre app. Rien ne quitte votre téléphone.</string>
+    <string name="scan_intro">Vérifiez un QR code avant de lui faire confiance : choisissez une photo ou une capture, ou partagez-la vers Kodzy depuis une autre app. Rien ne quitte votre téléphone.</string>
     <string name="pick_picture">Choisir une image</string>
     <string name="batch_intro">Créez beaucoup de codes d\'un coup. Collez une liste ou des cellules d\'un tableur, ou ouvrez un CSV. Un code par ligne. Colonnes facultatives : name, url, text, phone, email, ssid, password.</string>
     <string name="batch_list">Liste</string>
@@ -176,7 +176,7 @@
     <string name="save_zip">Tout enregistrer (ZIP PNG + SVG)</string>
     <string name="theme_system">Comme le téléphone</string>
     <string name="copied">Copié</string>
-    <string name="e_open">Masukaba ne peut pas utiliser ce fichier. Essayez PNG, JPG ou CSV.</string>
+    <string name="e_open">Kodzy ne peut pas utiliser ce fichier. Essayez PNG, JPG ou CSV.</string>
     <string name="delete_kit">Supprimer le kit</string>
-    <string name="tm_pay">PayPal, Venmo and Cash App are trademarks of their owners. Masukaba is not affiliated with them.</string>
+    <string name="tm_pay">PayPal, Venmo and Cash App are trademarks of their owners. Kodzy is not affiliated with them.</string>
 </resources>

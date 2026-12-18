@@ -1,10 +1,10 @@
-Masukaba
+Kodzy
 Copyright 2026 KoolHippo LLC
 Licensed under the Apache License, Version 2.0.
 Source: https://github.com/cybergorisrepo-cmyk/masukaba
 
 QR Code is a registered trademark of DENSO WAVE INCORPORATED.
-KoolHippo, Masukaba and the hippo icon are trademarks of KoolHippo LLC and are not covered by the code license.
+KoolHippo, Kodzy and the hippo icon are trademarks of KoolHippo LLC and are not covered by the code license.
 
 This app includes:
 

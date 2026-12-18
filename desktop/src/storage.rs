@@ -1,4 +1,4 @@
-//! Where Masukaba keeps its things: %APPDATA%\KoolHippo\Masukaba on Windows
+//! Where Kodzy keeps its things (folder keeps the old Masukaba name on purpose, so codes saved by earlier releases still load): %APPDATA%\KoolHippo\Masukaba on Windows
 //! (~/Library/Application Support/KoolHippo/Masukaba on Mac,
 //! ~/.local/share/KoolHippo/Masukaba on Linux). Saved codes are one JSON file,
 //! written atomically with a backup so a crash or power cut can't eat it.

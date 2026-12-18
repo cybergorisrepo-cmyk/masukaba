@@ -1,4 +1,4 @@
-//! Masukaba: free, open-source QR codes that never expire.
+//! Kodzy: free, open-source QR codes that never expire.
 //! Copyright (C) 2026 KoolHippo LLC. Licensed under the Apache License 2.0.
 //!
 //! No console window on Windows, ever: the app is a GUI-subsystem program.
@@ -24,7 +24,7 @@ fn friendly_error(detail: &str) {
         storage::log_path().display()
     );
     let _ = rfd::MessageDialog::new()
-        .set_title("Masukaba")
+        .set_title("Kodzy")
         .set_description(msg)
         .set_level(rfd::MessageLevel::Warning)
         .set_buttons(rfd::MessageButtons::Ok)
@@ -74,7 +74,7 @@ fn work_area() -> Option<(f32, f32, f32, f32)> {
 
 fn main() {
     storage::init_logging();
-    log::info!("Masukaba {} starting", env!("CARGO_PKG_VERSION"));
+    log::info!("Kodzy {} starting", env!("CARGO_PKG_VERSION"));
     std::panic::set_hook(Box::new(|info| {
         let loc = info
             .location()
@@ -103,8 +103,8 @@ fn main() {
     // is never pushed off the top on small or high-scaling laptop screens.
     let (want_w, want_h) = (1180.0_f32, 780.0_f32);
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title("Masukaba")
-        .with_app_id("KoolHippo.Masukaba")
+        .with_title("Kodzy")
+        .with_app_id("KoolHippo.Kodzy")
         .with_decorations(true)
         .with_resizable(true)
         .with_min_inner_size([720.0, 520.0]);
@@ -135,12 +135,12 @@ fn main() {
         ..Default::default()
     };
     if let Err(e) = eframe::run_native(
-        "Masukaba",
+        "Kodzy",
         options,
         Box::new(|cc| Ok(Box::new(app::App::new(cc)))),
     ) {
         friendly_error(&format!("window system error: {e}"));
     }
-    log::info!("Masukaba closed");
+    log::info!("Kodzy closed");
     log::logger().flush();
 }

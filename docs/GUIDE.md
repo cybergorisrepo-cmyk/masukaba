@@ -1,6 +1,6 @@
-# Masukaba quick guide
+# Kodzy quick guide
 
-Masukaba makes QR codes that never expire. Everything stays on your computer.
+Kodzy makes QR codes that never expire. Everything stays on your computer.
 Each recipe below takes about a minute.
 
 ## Put your Wi-Fi on a sign
@@ -22,7 +22,7 @@ Each recipe below takes about a minute.
 ## Get paid (PayPal, Venmo, Cash App)
 1. **Make** → **Payment link** → pick the app and type your username (or $cashtag).
 2. Add an amount if you like (PayPal and Cash App).
-   The code only opens your public payment page. Masukaba never touches money.
+   The code only opens your public payment page. Kodzy never touches money.
 
 ## An event or your location
 - **Event**: name, date (2026-12-20) and time (7:30 pm). Phones add it to the calendar.
@@ -38,7 +38,7 @@ Each recipe below takes about a minute.
 ## Is this QR code safe?
 1. **Scan** tab → **Open picture…** or **Paste picture** (a photo or screenshot).
    You can also drag the picture onto the window.
-2. Masukaba shows what's inside and warns about look-alike sites, short links,
+2. Kodzy shows what's inside and warns about look-alike sites, short links,
    "dynamic" codes that can expire, and downloads. It never opens the link.
 3. If it's a code that can expire, **Make a never-expiring copy** makes your own.
 
@@ -50,7 +50,7 @@ Each recipe below takes about a minute.
 
 ## Handy extras
 - **Settings**: language, light or dark look, keyboard shortcuts (F1), feedback.
-- On Android, share a link, picture or CSV **to Masukaba** from any app.
+- On Android, share a link, picture or CSV **to Kodzy** from any app.
 - Tip: print a test copy and scan it with your phone before printing hundreds.
 
 Questions or ideas: koolhippollc@gmail.com, or open an issue on GitHub.

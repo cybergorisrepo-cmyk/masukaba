@@ -31,6 +31,6 @@ fn main() {
         image::imageops::resize(&pg[0], 850, 1100, image::imageops::FilterType::Triangle)
             .save(format!("{name}.png"))
             .unwrap();
-        std::fs::write(format!("{name}.pdf"), pdf(&pg, Paper::Letter, "Masukaba")).unwrap();
+        std::fs::write(format!("{name}.pdf"), pdf(&pg, Paper::Letter, "Kodzy")).unwrap();
     }
 }

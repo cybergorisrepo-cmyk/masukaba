@@ -1,4 +1,4 @@
-// Masukaba - Copyright (C) 2026 KoolHippo LLC. Apache License 2.0.
+// Kodzy - Copyright (C) 2026 KoolHippo LLC. Apache License 2.0.
 package com.koolhippo.masukaba.core
 
 import com.google.zxing.BarcodeFormat
@@ -260,7 +260,7 @@ fun svg(m: Matrix, style: Style, logoPng: ByteArray?): String = buildString {
     fun hex(c: Int) = String.format("#%06x", c and 0xffffff)
     val crisp = style.dots == Dots.SQUARE && !style.roundCorners
     append("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 $total $total\" width=\"${total * 10}\" height=\"${total * 10}\" shape-rendering=\"${if (crisp) "crispEdges" else "geometricPrecision"}\">\n")
-    append("<title>QR code made with Masukaba (KoolHippo LLC)</title>\n")
+    append("<title>QR code made with Kodzy (KoolHippo LLC)</title>\n")
     style.bg?.let { append("<rect width=\"$total\" height=\"$total\" fill=\"${hex(it)}\"/>\n") }
     val fg = hex(style.fg)
     val path = StringBuilder()
@@ -314,7 +314,7 @@ fun eps(m: Matrix, style: Style, logo: Pixels?): String = buildString {
     fun rgb(c: Int) = "${f((c shr 16 and 0xff) / 255f)} ${f((c shr 8 and 0xff) / 255f)} ${f((c and 0xff) / 255f)} setrgbcolor"
     append("%!PS-Adobe-3.0 EPSF-3.0\n")
     append("%%BoundingBox: 0 0 216 216\n%%HiResBoundingBox: 0 0 216.00 216.00\n")
-    append("%%Title: QR code made with Masukaba\n%%Creator: Masukaba by KoolHippo LLC\n%%Pages: 1\n%%EndComments\n")
+    append("%%Title: QR code made with Kodzy\n%%Creator: Kodzy by KoolHippo LLC\n%%Pages: 1\n%%EndComments\n")
     append("gsave 0 216 translate ${String.format(java.util.Locale.ROOT, "%.6f %.6f", u, -u)} scale\n")
     append("/rr { /r exch def /h exch def /w exch def /y exch def /x exch def\n x r add y moveto x w add y x w add y h add r arct x w add y h add x y h add r arct\n x y h add x y r arct x y x w add y r arct closepath } bind def\n")
     style.bg?.let { append("${rgb(it)} 0 0 ${n(total)} ${n(total)} rectfill\n") }

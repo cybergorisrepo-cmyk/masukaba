@@ -30,9 +30,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - run: cargo test --release --workspace
       - run: cargo build --release -p masukaba-desktop
-      - run: Copy-Item target/release/Masukaba.exe Masukaba-Windows.exe
+      - run: Copy-Item target/release/Kodzy.exe Kodzy-Windows.exe
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: { name: windows, path: Masukaba-Windows.exe }
+        with: { name: windows, path: Kodzy-Windows.exe }
 
   linux:
     runs-on: ubuntu-22.04 # older base = the AppImage runs on more Linux versions
@@ -46,9 +46,9 @@ jobs:
           curl -sSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool
           packaging/linux/build-appimage.sh ./appimagetool
-          cp target/Masukaba-Linux.AppImage .
+          cp target/Kodzy-Linux.AppImage .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: { name: linux, path: Masukaba-Linux.AppImage }
+        with: { name: linux, path: Kodzy-Linux.AppImage }
 
   mac:
     runs-on: macos-15
@@ -63,18 +63,18 @@ jobs:
       - name: App bundle and disk image
         run: |
           VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
-          APP=dist/Masukaba.app
+          APP=dist/Kodzy.app
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-          lipo -create -output "$APP/Contents/MacOS/Masukaba" \
-            target/aarch64-apple-darwin/release/Masukaba target/x86_64-apple-darwin/release/Masukaba
+          lipo -create -output "$APP/Contents/MacOS/Kodzy" \
+            target/aarch64-apple-darwin/release/Kodzy target/x86_64-apple-darwin/release/Kodzy
           sed "s/VERSION/$VERSION/g" packaging/macos/Info.plist > "$APP/Contents/Info.plist"
-          cp packaging/macos/Masukaba.icns "$APP/Contents/Resources/Masukaba.icns"
+          cp packaging/macos/Kodzy.icns "$APP/Contents/Resources/Kodzy.icns"
           # Ad-hoc signature: no Apple Developer ID yet, but Apple Silicon needs a signature to run.
           codesign --force --deep -s - "$APP"
           ln -s /Applications dist/Applications
-          hdiutil create -volname Masukaba -srcfolder dist -ov -format UDZO Masukaba-Mac.dmg
+          hdiutil create -volname Kodzy -srcfolder dist -ov -format UDZO Kodzy-Mac.dmg
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: { name: mac, path: Masukaba-Mac.dmg }
+        with: { name: mac, path: Kodzy-Mac.dmg }
 
   publish:
     needs: [windows, linux, mac]

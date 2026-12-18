@@ -11,7 +11,7 @@ pub enum WifiSecurity {
     Open,
 }
 
-/// Payment apps we can link to. Masukaba never handles money: the code only opens
+/// Payment apps we can link to. Kodzy never handles money: the code only opens
 /// the person's public payment page in that app or website.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum PayApp {

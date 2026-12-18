@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Masukaba - Copyright (C) 2026 KoolHippo LLC. Apache License 2.0.
+<!-- Kodzy - Copyright (C) 2026 KoolHippo LLC. Apache License 2.0.
      Privacy promise: no INTERNET permission, no ads, no analytics, no account.
      Pictures you pick for a logo come through the system photo picker (no storage permission). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -13,7 +13,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Masukaba.Splash"
+        android:theme="@style/Theme.Kodzy.Splash"
         tools:targetApi="36">
 
         <activity
@@ -25,7 +25,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Share to Masukaba: a picture is checked for a QR code, a CSV or list
+            <!-- Share to Kodzy: a picture is checked for a QR code, a CSV or list
                  becomes a batch, a link becomes a code. Read once, never uploaded. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

@@ -1,5 +1,5 @@
 //! Scan check: decode the picture we just drew, like a phone camera would, and make sure
-//! it reads back exactly the text we meant. Masukaba never saves a code that fails this.
+//! it reads back exactly the text we meant. Kodzy never saves a code that fails this.
 //!
 //! Two independent decoders are used: rxing (a Rust port of ZXing, the reader inside
 //! most Android phones) and rqrr. A code passes if either reads it back exactly; a

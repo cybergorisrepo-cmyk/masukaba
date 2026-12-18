@@ -1,4 +1,4 @@
-// Masukaba - Copyright (C) 2026 KoolHippo LLC. Apache License 2.0.
+// Kodzy - Copyright (C) 2026 KoolHippo LLC. Apache License 2.0.
 package com.koolhippo.masukaba
 
 import android.content.Intent
@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Share-to-Masukaba (the phone's version of drag and drop): a picture is scanned,
+ * Share-to-Kodzy (the phone's version of drag and drop): a picture is scanned,
  * a CSV or a list becomes a batch, a single line of text becomes a code.
  */
 private fun Intent.toIncoming(): Incoming? {
@@ -60,7 +60,7 @@ private fun installCrashLog(dir: File) {
     val previous = Thread.getDefaultUncaughtExceptionHandler()
     Thread.setDefaultUncaughtExceptionHandler { t, e ->
         runCatching {
-            File(dir, "last-crash.txt").writeText("Masukaba ${BuildConfig.VERSION_NAME}\n${Log.getStackTraceString(e)}")
+            File(dir, "last-crash.txt").writeText("Kodzy ${BuildConfig.VERSION_NAME}\n${Log.getStackTraceString(e)}")
         }
         previous?.uncaughtException(t, e)
     }

@@ -1,4 +1,4 @@
-//! The Masukaba window: Make / Print / Batch / Scan / My codes.
+//! The Kodzy window: Make / Print / Batch / Scan / My codes.
 
 mod batch;
 mod scan;
@@ -454,7 +454,7 @@ impl App {
                 print::pdf(
                     &pages,
                     self.sheet.paper,
-                    &format!("Masukaba {}", self.design.payload.summary()),
+                    &format!("Kodzy {}", self.design.payload.summary()),
                 )
             } else {
                 core::png_bytes(&print::to_rgba(&pages[0]))
@@ -501,7 +501,7 @@ impl App {
 
     fn open_feedback(&self, like: bool) {
         let subject = format!(
-            "Masukaba {} feedback: {}",
+            "Kodzy {} feedback: {}",
             env!("CARGO_PKG_VERSION"),
             if like {
                 "I like it"
@@ -736,7 +736,7 @@ impl eframe::App for App {
                             ui.add(egui::Image::new(t).fit_to_exact_size(Vec2::splat(128.0)));
                         }
                         ui.add_space(12.0);
-                        ui.label(RichText::new("Masukaba").font(brand(40.0)).color(AMBER));
+                        ui.label(RichText::new("Kodzy").font(brand(40.0)).color(AMBER));
                         ui.label(
                             RichText::new(self.s(S::Getting_ready))
                                 .size(16.0)
@@ -769,7 +769,7 @@ impl eframe::App for App {
                         ui.add(egui::Image::new(t).fit_to_exact_size(Vec2::splat(38.0)));
                     }
                     ui.vertical(|ui| {
-                        ui.label(RichText::new("Masukaba").font(brand(26.0)).color(AMBER));
+                        ui.label(RichText::new("Kodzy").font(brand(26.0)).color(AMBER));
                         ui.label(RichText::new(self.s(S::Tagline)).size(12.5).color(ink()));
                     });
                     ui.add_space(24.0);
@@ -1651,7 +1651,7 @@ impl App {
                         ui.add(egui::Image::new(t).fit_to_exact_size(Vec2::splat(72.0)));
                     }
                     ui.vertical(|ui| {
-                        ui.label(RichText::new(format!("Masukaba {}", env!("CARGO_PKG_VERSION"))).font(brand(22.0)).color(AMBER));
+                        ui.label(RichText::new(format!("Kodzy {}", env!("CARGO_PKG_VERSION"))).font(brand(22.0)).color(AMBER));
                         ui.label("© 2026 KoolHippo LLC");
                         ui.label(l(S::Open_source));
                     });
@@ -1660,8 +1660,8 @@ impl App {
                 ui.label(l(S::About_text));
                 ui.add_space(6.0);
                 ui.label(RichText::new("QR Code is a registered trademark of DENSO WAVE INCORPORATED in Japan and other countries.").small());
-                ui.label(RichText::new("Masukaba and the KoolHippo hippo are trademarks of KoolHippo LLC.").small());
-                ui.label(RichText::new("PayPal, Venmo and Cash App are trademarks of their owners. Masukaba is not affiliated with them.").small());
+                ui.label(RichText::new("Kodzy and the KoolHippo hippo are trademarks of KoolHippo LLC.").small());
+                ui.label(RichText::new("PayPal, Venmo and Cash App are trademarks of their owners. Kodzy is not affiliated with them.").small());
                 ui.horizontal(|ui| {
                     if ui.link("github.com/cybergorisrepo-cmyk/masukaba").clicked() {
                         open_url("https://github.com/cybergorisrepo-cmyk/masukaba");
