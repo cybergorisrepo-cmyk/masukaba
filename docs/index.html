@@ -63,9 +63,9 @@
     <span id="dl-text">Download Kodzy</span><small id="dl-sub">Windows · Mac · Linux</small>
   </a>
   <div class="others">Other computers:
-    <a href="https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Kodzy-Windows.exe">Windows</a>
-    <a href="https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Kodzy-Mac.dmg">Mac</a>
-    <a href="https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Kodzy-Linux.AppImage">Linux</a>
+    <a href="https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Masukaba-Windows.exe">Windows</a>
+    <a href="https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Masukaba-Mac.dmg">Mac</a>
+    <a href="https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Masukaba-Linux.AppImage">Linux</a>
     · Android: coming to Google Play
   </div>
 </header>
@@ -83,10 +83,10 @@
   <h3>Windows</h3>
   <p class="why">Your browser may say the file "isn't commonly downloaded": choose <b>Keep</b>. Then:</p>
   <div class="steps">
-    <div class="step"><span class="num">1</span>Double-click <b>Kodzy-Windows.exe</b>. A blue box says Windows protected your PC.
+    <div class="step"><span class="num">1</span>Double-click <b>Masukaba-Windows.exe</b>. A blue box says Windows protected your PC.
       <div class="mock blue"><div class="t">Windows protected your PC</div>Windows SmartScreen prevented an unrecognized app from starting.<br><span class="lnk hi">More info</span></div></div>
     <div class="step"><span class="num">2</span>Click <b>More info</b>, then <b>Run anyway</b>.
-      <div class="mock blue"><div class="t">Windows protected your PC</div>App: Kodzy-Windows.exe<br>Publisher: Unknown publisher<br><span class="btn hi">Run anyway</span> <span class="btn">Don't run</span></div></div>
+      <div class="mock blue"><div class="t">Windows protected your PC</div>App: Masukaba-Windows.exe<br>Publisher: Unknown publisher<br><span class="btn hi">Run anyway</span> <span class="btn">Don't run</span></div></div>
     <div class="step"><span class="num">3</span>Done. Kodzy opens. Tip: move the file to your Desktop or Documents first, so it's easy to find.
       <div class="mock"><div class="t">Kodzy</div>Free QR codes that never expire ✓</div></div>
   </div>
@@ -96,7 +96,7 @@
   <h3>Mac</h3>
   <p class="why">Works on Apple Silicon and Intel Macs, macOS 11 or newer.</p>
   <div class="steps">
-    <div class="step"><span class="num">1</span>Open <b>Kodzy-Mac.dmg</b> and drag Kodzy into <b>Applications</b>.
+    <div class="step"><span class="num">1</span>Open <b>Masukaba-Mac.dmg</b> and drag Kodzy into <b>Applications</b>.
       <div class="mock"><div class="t">Kodzy</div>[Kodzy] &nbsp;→&nbsp; <span class="hi">[Applications]</span></div></div>
     <div class="step"><span class="num">2</span>Open Kodzy from Applications. If the Mac says it can't verify the app, click <b>Done</b>.
       <div class="mock"><div class="t">"Kodzy" Not Opened</div>Apple could not verify "Kodzy" is free of malware…<br><span class="btn hi">Done</span> <span class="btn">Move to Trash</span></div></div>
@@ -109,8 +109,8 @@
 <div class="guide" id="g-linux">
   <h3>Linux</h3>
   <div class="steps">
-    <div class="step"><span class="num">1</span>Download <b>Kodzy-Linux.AppImage</b>.</div>
-    <div class="step"><span class="num">2</span>Right-click it → <b>Properties</b> → turn on <b>Allow executing as program</b>. (Or run <code>chmod +x Kodzy-Linux.AppImage</code>.)</div>
+    <div class="step"><span class="num">1</span>Download <b>Masukaba-Linux.AppImage</b>.</div>
+    <div class="step"><span class="num">2</span>Right-click it → <b>Properties</b> → turn on <b>Allow executing as program</b>. (Or run <code>chmod +x Masukaba-Linux.AppImage</code>.)</div>
     <div class="step"><span class="num">3</span>Double-click it. If nothing happens on Ubuntu, install FUSE once: <code>sudo apt install libfuse2t64</code> (22.04: <code>libfuse2</code>).</div>
   </div>
 </div>
@@ -147,9 +147,9 @@
     var ua = navigator.userAgent || "";
     var p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
     var os = /Android|iPhone|iPad/i.test(ua) ? "phone" : /Win/i.test(p + ua) ? "win" : /Mac/i.test(p + ua) ? "mac" : /Linux|X11/i.test(p + ua) ? "linux" : "";
-    var map = { win: ["Kodzy-Windows.exe", "Download for Windows", "Windows 10 and 11 · one file, no install"],
-                mac: ["Kodzy-Mac.dmg", "Download for Mac", "Apple Silicon and Intel · macOS 11+"],
-                linux: ["Kodzy-Linux.AppImage", "Download for Linux", "One file · x86-64"] };
+    var map = { win: ["Masukaba-Windows.exe", "Download for Windows", "Windows 10 and 11 · one file, no install"],
+                mac: ["Masukaba-Mac.dmg", "Download for Mac", "Apple Silicon and Intel · macOS 11+"],
+                linux: ["Masukaba-Linux.AppImage", "Download for Linux", "One file · x86-64"] };
     var a = document.getElementById("dl");
     if (map[os]) {
       a.href = base + map[os][0];

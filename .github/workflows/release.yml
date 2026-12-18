@@ -30,9 +30,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - run: cargo test --release --workspace
       - run: cargo build --release -p masukaba-desktop
-      - run: Copy-Item target/release/Kodzy.exe Kodzy-Windows.exe
+      - run: Copy-Item target/release/Kodzy.exe Masukaba-Windows.exe
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: { name: windows, path: Kodzy-Windows.exe }
+        with: { name: windows, path: Masukaba-Windows.exe }
 
   linux:
     runs-on: ubuntu-22.04 # older base = the AppImage runs on more Linux versions
@@ -46,9 +46,9 @@ jobs:
           curl -sSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool
           packaging/linux/build-appimage.sh ./appimagetool
-          cp target/Kodzy-Linux.AppImage .
+          cp target/Masukaba-Linux.AppImage .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: { name: linux, path: Kodzy-Linux.AppImage }
+        with: { name: linux, path: Masukaba-Linux.AppImage }
 
   mac:
     runs-on: macos-15
@@ -72,9 +72,9 @@ jobs:
           # Ad-hoc signature: no Apple Developer ID yet, but Apple Silicon needs a signature to run.
           codesign --force --deep -s - "$APP"
           ln -s /Applications dist/Applications
-          hdiutil create -volname Kodzy -srcfolder dist -ov -format UDZO Kodzy-Mac.dmg
+          hdiutil create -volname Kodzy -srcfolder dist -ov -format UDZO Masukaba-Mac.dmg
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: { name: mac, path: Kodzy-Mac.dmg }
+        with: { name: mac, path: Masukaba-Mac.dmg }
 
   publish:
     needs: [windows, linux, mac]

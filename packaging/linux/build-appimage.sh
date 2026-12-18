@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Kodzy-Linux.AppImage from target/release/Kodzy.
+# Builds Masukaba-Linux.AppImage from target/release/Kodzy.
 # Usage: packaging/linux/build-appimage.sh [path/to/appimagetool]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -17,5 +17,5 @@ HERE="$(dirname "$(readlink -f "$0")")"
 exec "$HERE/usr/bin/Kodzy" "$@"
 RUN
 chmod +x "$APP/AppRun" "$APP/usr/bin/Kodzy"
-ARCH=x86_64 "$TOOL" --no-appstream "$APP" target/Kodzy-Linux.AppImage
-echo "built target/Kodzy-Linux.AppImage"
+ARCH=x86_64 "$TOOL" --no-appstream "$APP" target/Masukaba-Linux.AppImage
+echo "built target/Masukaba-Linux.AppImage"

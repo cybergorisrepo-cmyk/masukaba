@@ -62,9 +62,9 @@ picture itself, so:
 
 | Computer | File | First time you open it |
 |---|---|---|
-| Windows 10/11 | [Kodzy-Windows.exe](https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Kodzy-Windows.exe) (one file, no install) | If "Windows protected your PC" appears: **More info → Run anyway** |
-| Mac (Apple Silicon + Intel, macOS 11+) | [Kodzy-Mac.dmg](https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Kodzy-Mac.dmg) | Drag to Applications and open it. If the Mac says it can't verify the app: **Done**, then **System Settings → Privacy & Security → Open Anyway**. (macOS 14 and older: right-click → Open.) |
-| Linux x86-64 | [Kodzy-Linux.AppImage](https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Kodzy-Linux.AppImage) | Right-click → Properties → **Allow executing as program**, or `chmod +x`. Ubuntu may need `sudo apt install libfuse2t64` once. |
+| Windows 10/11 | [Masukaba-Windows.exe](https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Masukaba-Windows.exe) (one file, no install) | If "Windows protected your PC" appears: **More info → Run anyway** |
+| Mac (Apple Silicon + Intel, macOS 11+) | [Masukaba-Mac.dmg](https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Masukaba-Mac.dmg) | Drag to Applications and open it. If the Mac says it can't verify the app: **Done**, then **System Settings → Privacy & Security → Open Anyway**. (macOS 14 and older: right-click → Open.) |
+| Linux x86-64 | [Masukaba-Linux.AppImage](https://github.com/cybergorisrepo-cmyk/masukaba/releases/latest/download/Masukaba-Linux.AppImage) | Right-click → Properties → **Allow executing as program**, or `chmod +x`. Ubuntu may need `sudo apt install libfuse2t64` once. |
 | Android 8+ | Coming to Google Play | |
 
 Why the warnings? The downloads aren't code-signed yet (signing certificates cost
