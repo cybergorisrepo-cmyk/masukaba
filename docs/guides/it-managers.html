@@ -1,0 +1,86 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'"><title>Kodzy: IT manager guide</title><style>
+:root{--ink:#1d1b2e;--muted:#5f5c73;--brand:#5b4bd6;--soft:#eeebff;--line:#e3e1ee;--bg:#fafafe;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--ink:#ecebf5;--muted:#aaa7bd;--brand:#a99bff;--soft:#2a2650;--line:#34314a;--bg:#14131c;--card:#1c1b27}
+ img[src$=".png"][src*="diagrams/"]{background:#fff;border-radius:12px}}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 "Segoe UI",Inter,system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{position:sticky;top:0;z-index:2;background:linear-gradient(90deg,#2b2a6e,#5b4bd6);color:#fff;padding:12px 24px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header b{font-size:18px;margin-right:12px}
+header nav{display:flex;gap:6px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35)}
+header a.on{background:#fff;color:#2b2a6e;font-weight:600}
+main{max-width:1060px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:34px;line-height:1.2;margin:.4em 0 .3em}
+h2{font-size:25px;margin-top:2em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:20px;margin-top:1.6em}
+a{color:var(--brand)}
+img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(20,16,60,.08);display:block;margin:14px 0;background:var(--card)}
+td img{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:16px 0;background:var(--card);border-radius:12px;overflow:hidden;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+code{font:14px/1.5 Consolas,"SF Mono",Menlo,monospace;background:var(--soft);padding:2px 6px;border-radius:6px}
+pre{background:#1d1b2e;color:#eceaff;padding:16px;border-radius:12px;overflow:auto}
+pre code{background:none;color:inherit;padding:0}
+blockquote,em:first-child{color:var(--muted)}
+footer{max-width:1060px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:14px}
+@media print{header{position:static}img{box-shadow:none}}
+</style></head><body><header><b>Kodzy guides</b><nav><a href="index.html">Overview</a><a href="quick-start.html">Quick start</a><a href="technical.html">Technical</a><a href="it-managers.html" class="on">IT managers</a><a href="executives.html">Executives</a></nav></header><main><h1>Kodzy: IT manager guide</h1>
+<p>Kodzy makes static QR codes on the computer or phone. This page covers what it installs, what it sends over the network and how to manage it.</p>
+<p><img alt="How Kodzy works" src="diagrams/how-it-works.png" /></p>
+<h2>At a glance</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Publisher</td>
+<td>KoolHippo LLC. Open source, Apache License 2.0</td>
+</tr>
+<tr>
+<td>Platforms</td>
+<td>Windows 10/11 (one .exe, no installer), Mac (macOS 11+, .dmg), Linux (AppImage), Android 8+</td>
+</tr>
+<tr>
+<td>Admin rights</td>
+<td>Not needed</td>
+</tr>
+<tr>
+<td>Network use</td>
+<td>None. The app makes no network calls; the Android app has no INTERNET permission</td>
+</tr>
+<tr>
+<td>Accounts, ads, analytics</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Data stored</td>
+<td>Saved codes and settings in one JSON file in the user's app-data folder (see the <a href="technical.html">technical guide</a>)</td>
+</tr>
+<tr>
+<td>Do codes depend on a vendor server?</td>
+<td>No. Codes are static; they keep working if Kodzy is removed</td>
+</tr>
+<tr>
+<td>Feedback button</td>
+<td>Opens the user's own email app with a message to koolhippollc@gmail.com; nothing is sent without the user</td>
+</tr>
+</tbody>
+</table>
+<h2>Security points</h2>
+<ul>
+<li><strong>Scan never opens links.</strong> The Scan tab decodes pictures locally and warns about look-alike sites, short links, hidden "@" tricks and downloads. This makes it a safe first step for staff who receive QR codes by email or post.</li>
+<li><strong>No code signing yet.</strong> Windows SmartScreen and Mac Gatekeeper show a first-run warning. Files are built by GitHub Actions straight from the public source; you can build from source if your policy requires it.</li>
+<li><strong>Wi-Fi codes contain the password in plain text</strong> (that is how phones read them). Only print guest-network passwords.</li>
+</ul>
+<h2>Rolling it out</h2>
+<ol>
+<li>Download from the Kodzy download page, or build from source (<code>cargo build --release -p masukaba-desktop</code>).</li>
+<li>Copy the .exe to the PC (for example <code>KoolHippoApps\Kodzy\</code>). No installer, no services, nothing at startup.</li>
+<li>Point staff to the <a href="quick-start.html">Quick start</a>.</li>
+</ol>
+<p>To remove it: delete the app and the <code>KoolHippo\Masukaba</code> app-data folder. Printed codes keep working.</p></main><footer>Kodzy by KoolHippo LLC. Guides generated from the Markdown files in this folder.</footer></body></html>

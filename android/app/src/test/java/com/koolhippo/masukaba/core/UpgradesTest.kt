@@ -59,6 +59,7 @@ class UpgradesTest {
         assertTrue(Risk.HiddenUser in linkRisks("https://paypal.com@evil.example/x"))
         assertEquals(listOf(Risk.BrandLookAlike("paypal")), linkRisks("https://paypal.com.secure-login.example/"))
         assertEquals(listOf(Risk.BrandLookAlike("paypal")), linkRisks("https://paypal-support.example"))
+        assertEquals(listOf(Risk.BrandLookAlike("paypal")), linkRisks("https://paypa1.com/login"))
         assertTrue(Risk.BrandLookAlike("irs") in linkRisks("https://irs-refund.example"))
         assertTrue(linkRisks("https://firstpurchase.com").isEmpty())
         assertTrue(Risk.FileDownload in linkRisks("https://x.example/setup.exe"))

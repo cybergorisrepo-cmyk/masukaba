@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" font-family="Segoe UI, Inter, Arial, sans-serif" role="img" aria-labelledby="t"><title id="t">How Kodzy works</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d9821a"/></marker></defs>
+<rect width="1200" height="420" fill="#fff"/><text x="600" y="42" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b2e">How Kodzy works</text><g font-size="15" fill="#1d1b2e" text-anchor="middle">
+<rect x="20" y="80" width="252" height="180" rx="16" fill="#fdf0f4" stroke="#d9821a" stroke-width="2"/><text x="146" y="114" font-weight="700" font-size="18">1. Choose a type</text>
+<text x="146" y="148">Link, Review, Wi-Fi, Contact,</text>
+<text x="146" y="172">Event, Map, Payment link</text>
+<text x="146" y="196">and more</text>
+<rect x="322" y="80" width="252" height="180" rx="16" fill="#fff" stroke="#d9821a" stroke-width="2"/><text x="448" y="114" font-weight="700" font-size="18">2. Fill in and style</text>
+<text x="448" y="148">Type the details, pick colors,</text>
+<text x="448" y="172">dot shape and a logo;</text>
+<text x="448" y="196">Kodzy draws the code</text>
+<rect x="624" y="80" width="252" height="180" rx="16" fill="#fff" stroke="#d9821a" stroke-width="2"/><text x="750" y="114" font-weight="700" font-size="18">3. Scan-check</text>
+<text x="750" y="148">A real QR reader checks</text>
+<text x="750" y="172">every code before you save:</text>
+<text x="750" y="196">&quot;Scans perfectly&quot;</text>
+<rect x="926" y="80" width="252" height="180" rx="16" fill="#e7f6ee" stroke="#1e8449" stroke-width="2"/><text x="1052" y="114" font-weight="700" font-size="18">4. Save or print</text>
+<text x="1052" y="148">PNG, SVG, EPS, copy, or</text>
+<text x="1052" y="172">print signs, table tents,</text>
+<text x="1052" y="196">cards and stickers as PDF</text>
+</g><g stroke="#d9821a" stroke-width="3" fill="none" marker-end="url(#a)">
+<path d="M274 170H318"/>
+<path d="M576 170H620"/>
+<path d="M878 170H922"/>
+</g>
+<rect x="20" y="295" width="1160" height="95" rx="14" fill="#fff8e6" stroke="#e08e0b"/><text x="600" y="330" text-anchor="middle" font-size="16" fill="#1d1b2e">Static codes: everything is inside the picture, so they never expire. No account, no servers, no tracking.</text>
+<text x="600" y="356" text-anchor="middle" font-size="14" fill="#5c5a6e">Batch: up to 500 codes from a list  |  Scan: check any QR code before you trust it</text>
+</svg>

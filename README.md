@@ -6,7 +6,8 @@
 [KoolHippo LLC](https://koolhippo.com/open-source) and given to the community as open source.
 
 **[⬇ Download Kodzy](https://cybergorisrepo-cmyk.github.io/masukaba/)** (picks the right file for your computer, with simple first-open steps) ·
-**[📖 Quick guide](docs/GUIDE.md)** (Wi-Fi signs, menus, reviews, batch, checking a code)
+**[📖 Quick guide](docs/GUIDE.md)** (Wi-Fi signs, menus, reviews, batch, checking a code) ·
+**[📚 Full user guides](docs/guides/README.md)** (quick start, technical, IT managers, executives)
 
 <p align="center">
   <img src="docs/img/make.webp" width="32%" alt="Making a code that scans perfectly">

@@ -601,6 +601,7 @@ fn apply_theme(ctx: &egui::Context, is_dark: bool) {
         s.spacing.item_spacing = Vec2::new(10.0, 8.0);
         s.spacing.button_padding = Vec2::new(14.0, 7.0);
         s.spacing.interact_size.y = 30.0;
+        s.spacing.scroll = egui::style::ScrollStyle::solid();
         s.visuals.panel_fill = paper();
         s.visuals.window_fill = card_fill();
         s.visuals.override_text_color = Some(ink());
@@ -1200,7 +1201,8 @@ impl App {
                 });
                 ui.end_row();
                 ui.label(l(S::Dots));
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().button_padding.x = 8.0;
                     ui.selectable_value(&mut st.dots, Dots::Square, l(S::Dots_square));
                     ui.selectable_value(&mut st.dots, Dots::Rounded, l(S::Dots_rounded));
                     ui.selectable_value(&mut st.dots, Dots::Circle, l(S::Dots_circle));

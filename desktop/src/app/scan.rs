@@ -157,7 +157,8 @@ impl App {
                     if let Some(tex) = &self.scan.picture {
                         ui.add_space(8.0);
                         let ts = tex.resolution_vec2();
-                        let f = (360.0 / ts.x).min(360.0 / ts.y).min(1.0);
+                        let side = ui.available_width().min(360.0);
+                        let f = (side / ts.x).min(side / ts.y).min(1.0);
                         ui.add(egui::Image::new(tex).fit_to_exact_size(ts * f));
                     }
                 });

@@ -1,0 +1,218 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'"><title>Kodzy: Technical guide</title><style>
+:root{--ink:#1d1b2e;--muted:#5f5c73;--brand:#5b4bd6;--soft:#eeebff;--line:#e3e1ee;--bg:#fafafe;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--ink:#ecebf5;--muted:#aaa7bd;--brand:#a99bff;--soft:#2a2650;--line:#34314a;--bg:#14131c;--card:#1c1b27}
+ img[src$=".png"][src*="diagrams/"]{background:#fff;border-radius:12px}}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 "Segoe UI",Inter,system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{position:sticky;top:0;z-index:2;background:linear-gradient(90deg,#2b2a6e,#5b4bd6);color:#fff;padding:12px 24px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header b{font-size:18px;margin-right:12px}
+header nav{display:flex;gap:6px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35)}
+header a.on{background:#fff;color:#2b2a6e;font-weight:600}
+main{max-width:1060px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:34px;line-height:1.2;margin:.4em 0 .3em}
+h2{font-size:25px;margin-top:2em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:20px;margin-top:1.6em}
+a{color:var(--brand)}
+img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(20,16,60,.08);display:block;margin:14px 0;background:var(--card)}
+td img{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:16px 0;background:var(--card);border-radius:12px;overflow:hidden;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+code{font:14px/1.5 Consolas,"SF Mono",Menlo,monospace;background:var(--soft);padding:2px 6px;border-radius:6px}
+pre{background:#1d1b2e;color:#eceaff;padding:16px;border-radius:12px;overflow:auto}
+pre code{background:none;color:inherit;padding:0}
+blockquote,em:first-child{color:var(--muted)}
+footer{max-width:1060px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:14px}
+@media print{header{position:static}img{box-shadow:none}}
+</style></head><body><header><b>Kodzy guides</b><nav><a href="index.html">Overview</a><a href="quick-start.html">Quick start</a><a href="technical.html" class="on">Technical</a><a href="it-managers.html">IT managers</a><a href="executives.html">Executives</a></nav></header><main><h1>Kodzy: Technical guide</h1>
+<p>For power users, developers and whoever supports Kodzy. Kodzy is open source (Apache-2.0): the desktop app is Rust + egui, the Android app is Kotlin + Jetpack Compose, and both share the same formats and checks.</p>
+<p><img alt="How Kodzy works" src="diagrams/how-it-works.png" /></p>
+<h2>Parts</h2>
+<table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>core/</code></td>
+<td>Rust library: payload formats (Wi-Fi, vCard, iCalendar event, map links, payment links…), QR drawing, scan check, link inspection, print sheets, batch parsing</td>
+</tr>
+<tr>
+<td><code>desktop/</code></td>
+<td>The Windows, Mac and Linux app (egui)</td>
+</tr>
+<tr>
+<td><code>android/</code></td>
+<td>The Android app (Compose, ZXing). No INTERNET permission</td>
+</tr>
+<tr>
+<td><code>packaging/</code></td>
+<td>Mac bundle, Linux AppImage, release notes</td>
+</tr>
+<tr>
+<td><code>docs/</code></td>
+<td>Download page (GitHub Pages) and these guides</td>
+</tr>
+</tbody>
+</table>
+<h2>Static codes</h2>
+<p>Kodzy only makes static codes: the data is encoded in the picture itself. There is no redirect server, so nothing can expire or be switched off later.</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Encoded as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Link / Review</td>
+<td>The URL (https:// added if missing)</td>
+</tr>
+<tr>
+<td>Wi-Fi</td>
+<td><code>WIFI:T:WPA;S:&lt;name&gt;;P:&lt;password&gt;;;</code> with special characters escaped (<code>H:true;</code> added for hidden networks)</td>
+</tr>
+<tr>
+<td>Contact</td>
+<td>vCard 3.0</td>
+</tr>
+<tr>
+<td>Event</td>
+<td>iCalendar <code>VEVENT</code></td>
+</tr>
+<tr>
+<td>Map location</td>
+<td>A map search link (<code>https://www.google.com/maps/search/?api=1&amp;query=…</code>) for the address or the latitude and longitude; opens in the maps app on iPhone and Android, no API key</td>
+</tr>
+<tr>
+<td>Email / Phone / Text</td>
+<td><code>mailto:</code>, <code>tel:</code>, <code>SMSTO:</code></td>
+</tr>
+<tr>
+<td>Payment link</td>
+<td>The public PayPal.me, Venmo or Cash App page URL</td>
+</tr>
+</tbody>
+</table>
+<h2>Scan check</h2>
+<p>Every code is rendered, then decoded again with a QR reader before it is shown as <strong>Scans perfectly</strong>. Kodzy also checks contrast and inverted colors. With a logo, the code uses the highest error correction level (H, about 30% recovery) and the logo is kept small (about 5% of the area) so the covered middle can be recovered.</p>
+<p><img alt="Make tab with scan check" src="images/make-wifi.png" /></p>
+<h2>Link inspection (Scan tab)</h2>
+<p>Pictures are decoded on the device. If the content is a link, Kodzy runs offline checks and <strong>never visits it</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Example that is flagged</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Look-alike letters (punycode / mixed scripts)</td>
+<td><code>xn--pypal-4ve.com</code></td>
+</tr>
+<tr>
+<td>Brand look-alike (brand name in a host that is not the brand's own domain, including digit swaps 0→o and 1→l)</td>
+<td><code>paypal-support.example</code>, <code>paypal.com.secure-login.example</code>, <code>paypa1.com</code></td>
+</tr>
+<tr>
+<td>Short links</td>
+<td><code>bit.ly/…</code></td>
+</tr>
+<tr>
+<td>Dynamic QR services (codes that can expire)</td>
+<td>known dynamic-QR redirect domains</td>
+</tr>
+<tr>
+<td>Hidden user part</td>
+<td><code>https://paypal.com@evil.example/</code></td>
+</tr>
+<tr>
+<td>File downloads</td>
+<td><code>…/setup.exe</code></td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Scan warning" src="images/scan.png" /></p>
+<p>Short brand names (3 to 5 letters) are only flagged when they are a whole part of the host name, to avoid false alarms such as "first" or "purchase".</p>
+<h2>Batch</h2>
+<p>Paste tab- or comma-separated rows, or open a CSV. Up to 500 rows. Columns are detected by header (<code>name</code>, <code>url</code>, <code>text</code>, <code>phone</code>, <code>email</code>, <code>ssid</code>, <code>password</code>) or guessed per row: a URL becomes a Link, an email address an Email, a phone number a Phone, <code>ssid</code> + <code>password</code> a Wi-Fi code, anything else Plain text. Rows that cannot be made are skipped and listed with the line number and reason.</p>
+<p><img alt="Batch" src="images/batch.png" /></p>
+<p>Output: a ZIP with one PNG (1200 px) and one SVG per row, or print sheets as PDF with the chosen layout.</p>
+<h2>Files</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Windows</th>
+<th>Mac</th>
+<th>Linux</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Saved codes, brand kits, settings (<code>codes.json</code>, written atomically with a backup)</td>
+<td><code>%APPDATA%\KoolHippo\Masukaba\</code></td>
+<td><code>~/Library/Application Support/KoolHippo/Masukaba/</code></td>
+<td><code>~/.local/share/KoolHippo/Masukaba/</code></td>
+</tr>
+<tr>
+<td>Log</td>
+<td><code>…\Masukaba\logs\masukaba.log</code></td>
+<td>same folder</td>
+<td>same folder</td>
+</tr>
+</tbody>
+</table>
+<p>The folder keeps the app's earlier name on purpose, so codes saved by earlier releases still load.</p>
+<h2>Keyboard shortcuts</h2>
+<table>
+<thead>
+<tr>
+<th>Keys (Cmd on Mac)</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ctrl+1 … Ctrl+5</td>
+<td>Make, Print, Batch, Scan, My codes</td>
+</tr>
+<tr>
+<td>Ctrl+S</td>
+<td>Save PNG (on Print: save the sheet)</td>
+</tr>
+<tr>
+<td>Ctrl+Shift+C</td>
+<td>Copy image</td>
+</tr>
+<tr>
+<td>Ctrl+D</td>
+<td>Save to My codes</td>
+</tr>
+<tr>
+<td>Ctrl+P</td>
+<td>Go to Print</td>
+</tr>
+<tr>
+<td>Ctrl+O</td>
+<td>Open: logo (Make), CSV (Batch), picture (Scan)</td>
+</tr>
+<tr>
+<td>F1</td>
+<td>Show the shortcuts</td>
+</tr>
+</tbody>
+</table>
+<p>Drag and drop: a picture becomes your logo on Make, is scanned on Scan; a CSV becomes a batch.</p>
+<h2>Build and test</h2>
+<pre><code class="language-sh">cargo test --workspace
+cargo build --release -p masukaba-desktop
+cd android &amp;&amp; ./gradlew :app:testDebugUnitTest :app:assembleDebug
+</code></pre>
+<p>Releases are built by GitHub Actions from a version tag (see <code>README.md</code>).</p></main><footer>Kodzy by KoolHippo LLC. Guides generated from the Markdown files in this folder.</footer></body></html>
