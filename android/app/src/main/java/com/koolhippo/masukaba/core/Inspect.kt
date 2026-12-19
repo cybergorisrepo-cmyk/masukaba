@@ -95,10 +95,13 @@ fun linkRisks(url0: String): List<Risk> {
     if (DYNAMIC_QR.any { onDomain(host, it) }) out += Risk.DynamicQrService
     if (!isIp) {
         val squashed = host.filter { it in 'a'..'z' || it in '0'..'9' || it == '.' }
+        // Scam links often swap letters for digits that look alike ("paypa1", "g00gle").
+        fun unswap(s: String) = s.replace('0', 'o').replace('1', 'l')
+        val swapped = unswap(squashed)
         for ((brand, domains) in BRANDS) {
             val official = domains.any { onDomain(host, it) }
-            if (!official && squashed.split('.').any { brand in it }) {
-                val whole = host.split('.', '-').any { it == brand }
+            if (!official && (squashed.split('.').any { brand in it } || swapped.split('.').any { brand in it })) {
+                val whole = host.split('.', '-').any { it == brand || unswap(it) == brand }
                 if (brand.length >= 6 || whole) {
                     out += Risk.BrandLookAlike(brand)
                     break

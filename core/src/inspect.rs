@@ -225,12 +225,26 @@ pub fn link_risks(url: &str) -> Vec<Risk> {
             .chars()
             .filter(|c| c.is_ascii_alphanumeric() || *c == '.')
             .collect();
+        // Scam links often swap letters for digits that look alike ("paypa1", "g00gle").
+        let unswap = |s: &str| -> String {
+            s.chars()
+                .map(|c| match c {
+                    '0' => 'o',
+                    '1' => 'l',
+                    _ => c,
+                })
+                .collect()
+        };
+        let swapped = unswap(&squashed);
         for (brand, domains) in BRANDS {
             let official = domains.iter().any(|d| on_domain(host, d));
-            if !official && squashed.split('.').any(|label| label.contains(brand)) {
+            let mentions = |s: &str| s.split('.').any(|label| label.contains(brand));
+            if !official && (mentions(&squashed) || mentions(&swapped)) {
                 // "irs" and "chase" are short; only flag them as a whole label or
                 // label prefix/suffix with a separator, to avoid "first", "purchase"...
-                let whole = host.split(['.', '-']).any(|part| part == *brand);
+                let whole = host
+                    .split(['.', '-'])
+                    .any(|part| part == *brand || unswap(part) == *brand);
                 if brand.len() >= 6 || whole {
                     out.push(Risk::BrandLookAlike(brand.to_string()));
                     break;
@@ -575,6 +589,10 @@ mod tests {
         );
         assert_eq!(
             link_risks("https://paypal-support.example"),
+            vec![Risk::BrandLookAlike("paypal".into())]
+        );
+        assert_eq!(
+            link_risks("https://paypa1.com/login"),
             vec![Risk::BrandLookAlike("paypal".into())]
         );
         assert!(
