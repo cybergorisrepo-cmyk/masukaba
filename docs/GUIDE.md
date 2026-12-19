@@ -53,4 +53,6 @@ Each recipe below takes about a minute.
 - On Android, share a link, picture or CSV **to Kodzy** from any app.
 - Tip: print a test copy and scan it with your phone before printing hundreds.
 
+More detail, with pictures: [full user guides](guides/README.md).
+
 Questions or ideas: koolhippollc@gmail.com, or open an issue on GitHub.

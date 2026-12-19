@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'"><title>Kodzy: Executive summary</title><style>
+:root{--ink:#1d1b2e;--muted:#5f5c73;--brand:#5b4bd6;--soft:#eeebff;--line:#e3e1ee;--bg:#fafafe;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--ink:#ecebf5;--muted:#aaa7bd;--brand:#a99bff;--soft:#2a2650;--line:#34314a;--bg:#14131c;--card:#1c1b27}
+ img[src$=".png"][src*="diagrams/"]{background:#fff;border-radius:12px}}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 "Segoe UI",Inter,system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{position:sticky;top:0;z-index:2;background:linear-gradient(90deg,#2b2a6e,#5b4bd6);color:#fff;padding:12px 24px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header b{font-size:18px;margin-right:12px}
+header nav{display:flex;gap:6px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35)}
+header a.on{background:#fff;color:#2b2a6e;font-weight:600}
+main{max-width:1060px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:34px;line-height:1.2;margin:.4em 0 .3em}
+h2{font-size:25px;margin-top:2em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:20px;margin-top:1.6em}
+a{color:var(--brand)}
+img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(20,16,60,.08);display:block;margin:14px 0;background:var(--card)}
+td img{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:16px 0;background:var(--card);border-radius:12px;overflow:hidden;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+code{font:14px/1.5 Consolas,"SF Mono",Menlo,monospace;background:var(--soft);padding:2px 6px;border-radius:6px}
+pre{background:#1d1b2e;color:#eceaff;padding:16px;border-radius:12px;overflow:auto}
+pre code{background:none;color:inherit;padding:0}
+blockquote,em:first-child{color:var(--muted)}
+footer{max-width:1060px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:14px}
+@media print{header{position:static}img{box-shadow:none}}
+</style></head><body><header><b>Kodzy guides</b><nav><a href="index.html">Overview</a><a href="quick-start.html">Quick start</a><a href="technical.html">Technical</a><a href="it-managers.html">IT managers</a><a href="executives.html" class="on">Executives</a></nav></header><main><h1>Kodzy: Executive summary</h1>
+<p><strong>Kodzy makes QR codes that never expire, for free.</strong> Many "free" QR websites make codes that point through their own server and stop working when a trial ends. Kodzy's codes hold everything inside the picture, so a printed menu or sign keeps working.</p>
+<p><img alt="How Kodzy works" src="diagrams/how-it-works.png" /></p>
+<h2>Why it matters</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>How Kodzy helps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Menus, Wi-Fi signs, review requests, payment links</td>
+<td>One code per need, ready-to-print signs, table tents, cards and stickers</td>
+</tr>
+<tr>
+<td>No surprise shutdowns</td>
+<td>Static codes: no account, no subscription, no scan limit</td>
+</tr>
+<tr>
+<td>Brand look</td>
+<td>Your colors and logo, saved as a brand kit</td>
+</tr>
+<tr>
+<td>Many locations or tables</td>
+<td>Batch: up to 500 codes from a spreadsheet list</td>
+</tr>
+<tr>
+<td>QR scams ("quishing")</td>
+<td>Scan tab checks a code offline and warns about fake sites without opening them</td>
+</tr>
+<tr>
+<td>Privacy</td>
+<td>No servers, no tracking, no ads</td>
+</tr>
+</tbody>
+</table>
+<h2>What it looks like</h2>
+<p><img alt="A Wi-Fi sign ready to print" src="images/print.png" /></p>
+<h2>Status</h2>
+<ul>
+<li>Available for Windows, Mac and Linux; Android is coming to Google Play.</li>
+<li>Open source under the Apache License 2.0, published by KoolHippo LLC as a goodwill project.</li>
+<li>Downloads are not code-signed yet, so first-run warnings appear on Windows and Mac.</li>
+</ul></main><footer>Kodzy by KoolHippo LLC. Guides generated from the Markdown files in this folder.</footer></body></html>

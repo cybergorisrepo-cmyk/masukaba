@@ -1,0 +1,249 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'"><title>Kodzy: Quick start</title><style>
+:root{--ink:#1d1b2e;--muted:#5f5c73;--brand:#5b4bd6;--soft:#eeebff;--line:#e3e1ee;--bg:#fafafe;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--ink:#ecebf5;--muted:#aaa7bd;--brand:#a99bff;--soft:#2a2650;--line:#34314a;--bg:#14131c;--card:#1c1b27}
+ img[src$=".png"][src*="diagrams/"]{background:#fff;border-radius:12px}}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 "Segoe UI",Inter,system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{position:sticky;top:0;z-index:2;background:linear-gradient(90deg,#2b2a6e,#5b4bd6);color:#fff;padding:12px 24px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header b{font-size:18px;margin-right:12px}
+header nav{display:flex;gap:6px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35)}
+header a.on{background:#fff;color:#2b2a6e;font-weight:600}
+main{max-width:1060px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:34px;line-height:1.2;margin:.4em 0 .3em}
+h2{font-size:25px;margin-top:2em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:20px;margin-top:1.6em}
+a{color:var(--brand)}
+img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(20,16,60,.08);display:block;margin:14px 0;background:var(--card)}
+td img{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:16px 0;background:var(--card);border-radius:12px;overflow:hidden;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+code{font:14px/1.5 Consolas,"SF Mono",Menlo,monospace;background:var(--soft);padding:2px 6px;border-radius:6px}
+pre{background:#1d1b2e;color:#eceaff;padding:16px;border-radius:12px;overflow:auto}
+pre code{background:none;color:inherit;padding:0}
+blockquote,em:first-child{color:var(--muted)}
+footer{max-width:1060px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:14px}
+@media print{header{position:static}img{box-shadow:none}}
+</style></head><body><header><b>Kodzy guides</b><nav><a href="index.html">Overview</a><a href="quick-start.html" class="on">Quick start</a><a href="technical.html">Technical</a><a href="it-managers.html">IT managers</a><a href="executives.html">Executives</a></nav></header><main><h1>Kodzy: Quick start</h1>
+<p><em>Five minutes from nothing to a printed sign. Your codes never expire.</em></p>
+<h2>What is Kodzy, in one sentence?</h2>
+<p><strong>Kodzy turns a web address, Wi-Fi password, phone number or other details into a QR code that keeps working forever.</strong></p>
+<p><img alt="How Kodzy works" src="diagrams/how-it-works.png" /></p>
+<h2>Before you start</h2>
+<p>Open Kodzy. Across the top are five tabs:</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What it is for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Make</strong></td>
+<td>Make one code and style it</td>
+</tr>
+<tr>
+<td><strong>Print</strong></td>
+<td>Turn your code into a sign, table tent, flyers, business cards or stickers</td>
+</tr>
+<tr>
+<td><strong>Batch</strong></td>
+<td>Make many codes at once from a list</td>
+</tr>
+<tr>
+<td><strong>Scan</strong></td>
+<td>Check a QR code someone else made before you trust it</td>
+</tr>
+<tr>
+<td><strong>My codes</strong></td>
+<td>Codes you saved, ready to open again</td>
+</tr>
+</tbody>
+</table>
+<h2>Step 1. Make a code</h2>
+<p><strong>Example:</strong> a sign so café guests can join the Wi-Fi without typing.</p>
+<ol>
+<li>On <strong>Make</strong>, click <strong>Wi-Fi</strong>.</li>
+<li>Type the <strong>Network name</strong> (<code>Bluebird Cafe Guest</code>) and <strong>Password</strong> (<code>muffins2026</code>). Leave <strong>Security</strong> on WPA/WPA2/WPA3 unless your router says otherwise.</li>
+<li>The code appears on the right. Wait for the green <strong>Scans perfectly</strong>: Kodzy has read the code back with a real QR reader.</li>
+</ol>
+<p><img alt="Making a Wi-Fi code" src="images/make-wifi.png" /></p>
+<p>Other types work the same way:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>What to type</th>
+<th>What happens when someone scans it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Link</strong></td>
+<td><code>yourshop.com/menu</code></td>
+<td>Opens the page</td>
+</tr>
+<tr>
+<td><strong>Review</strong></td>
+<td>Your Google review link</td>
+<td>Opens your review form</td>
+</tr>
+<tr>
+<td><strong>Contact</strong></td>
+<td>Name, phone, email</td>
+<td>Saves you as a contact</td>
+</tr>
+<tr>
+<td><strong>Email / Phone / Text message</strong></td>
+<td>Address or number (and a message)</td>
+<td>Starts an email, call or text</td>
+</tr>
+<tr>
+<td><strong>Event</strong></td>
+<td>Name, date <code>2026-12-20</code>, time <code>7:30 pm</code></td>
+<td>Adds it to their calendar</td>
+</tr>
+<tr>
+<td><strong>Map location</strong></td>
+<td>Address, or latitude and longitude</td>
+<td>Opens the map</td>
+</tr>
+<tr>
+<td><strong>Payment link</strong></td>
+<td>PayPal, Venmo or Cash App username</td>
+<td>Opens your public payment page. Kodzy never touches money</td>
+</tr>
+<tr>
+<td><strong>Plain text</strong></td>
+<td>Anything</td>
+<td>Shows the text</td>
+</tr>
+</tbody>
+</table>
+<h2>Step 2. Style it (optional)</h2>
+<p>Under <strong>Style</strong>, pick a <strong>Code color</strong>, a <strong>Background</strong>, the <strong>Dots</strong> shape (Square, Rounded, Circles) and <strong>Rounded corner squares</strong>. Click <strong>Add logo…</strong> to put your logo in the middle, or click one of the round color presets.</p>
+<p>Kodzy warns you if the colors are too light or swapped (light code on dark background), because some phones cannot read those.</p>
+<p>Tip: save your colors and logo as a <strong>Brand kit</strong> to reuse them in one click.</p>
+<h2>Step 3. Print it</h2>
+<p>Press <strong>Print it…</strong> (or the <strong>Print</strong> tab). Choose a <strong>Layout</strong>, the <strong>Paper</strong> (US Letter or A4), and a <strong>Quick wording</strong> button to fill in the headline. Edit the <strong>Headline</strong> and <strong>Details</strong> if you like.</p>
+<p><img alt="Printing a Wi-Fi sign" src="images/print.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Layout</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Sign</strong></td>
+<td>A counter or wall sign</td>
+</tr>
+<tr>
+<td><strong>Table tent</strong></td>
+<td>Fold in half and stand on a table</td>
+</tr>
+<tr>
+<td><strong>Flyers (2)</strong></td>
+<td>Two flyers per page</td>
+</tr>
+<tr>
+<td><strong>Mini signs (4)</strong></td>
+<td>Menus, doors, counters</td>
+</tr>
+<tr>
+<td><strong>Business cards (10)</strong></td>
+<td>Hand-outs</td>
+</tr>
+<tr>
+<td><strong>Stickers (20)</strong></td>
+<td>Round stickers for bags and boxes</td>
+</tr>
+</tbody>
+</table>
+<p>Press <strong>Save PDF (print it from there)</strong> and print the PDF. Tip: print one test copy and scan it with your phone before printing hundreds.</p>
+<h2>Step 4. Save it</h2>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Save PNG</strong></td>
+<td>Documents, email, social media</td>
+</tr>
+<tr>
+<td><strong>Save SVG</strong> / <strong>Save EPS</strong></td>
+<td>Print shops and sign makers (sharp at any size)</td>
+</tr>
+<tr>
+<td><strong>Copy image</strong></td>
+<td>Paste straight into Word, Canva or an email</td>
+</tr>
+<tr>
+<td><strong>Save to My codes</strong></td>
+<td>Keep it in Kodzy to change later</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="My codes" src="images/mycodes.png" /></p>
+<p>On <strong>My codes</strong>, press <strong>Open</strong> to change a saved code, or <strong>Delete</strong> to remove it.</p>
+<h2>Many codes at once (Batch)</h2>
+<p><strong>Example:</strong> one code per café table.</p>
+<ol>
+<li>Open <strong>Batch</strong>.</li>
+<li>Paste a list from Excel or Google Sheets (or press <strong>Open CSV…</strong>). One code per row, name first:
+   <code>Table 1, https://bluebirdcafe.example/t/1
+   Table 2, https://bluebirdcafe.example/t/2
+   Patio, https://bluebirdcafe.example/patio</code></li>
+<li>Check <strong>Codes ready</strong> and the list underneath. Each row shows what Kodzy made from it. A row that is not a web address becomes a plain-text code (here, "Bar, not a link at all"); rows that cannot be made are listed with the reason.</li>
+<li>Press <strong>Save all (ZIP of PNG + SVG)</strong>, or pick a layout and press <strong>Print sheets (PDF)</strong>. Tick <strong>Print each row's name with its code</strong> to label them.</li>
+</ol>
+<p><img alt="Batch" src="images/batch.png" /></p>
+<p>Batch codes use the style and logo from the <strong>Make</strong> tab.</p>
+<h2>Is this QR code safe? (Scan)</h2>
+<p>Got a QR code by email, on a parking meter or on a flyer? Check it first.</p>
+<ol>
+<li>Open <strong>Scan</strong>.</li>
+<li>Press <strong>Open picture…</strong>, or <strong>Paste picture</strong> for a screenshot, or drag a picture onto the window.</li>
+<li>Kodzy shows what is inside and warns about look-alike sites, short links, codes from "dynamic" services that can expire, hidden tricks and downloads. It <strong>never opens the link</strong>.</li>
+</ol>
+<p><strong>Example:</strong> this made-up code opens <code>paypa1.com</code> (with the number 1 instead of the letter l). Kodzy warns: <em>Mentions "PayPal" but isn't PayPal's real website.</em></p>
+<p><img alt="Scanning a fake link" src="images/scan.png" /></p>
+<p>If a code is safe but comes from a service that can expire, press <strong>Make a never-expiring copy</strong> to make your own.</p>
+<h2>Settings</h2>
+<p>Press <strong>Settings</strong> to change the language (English, Español, Français, Português, Deutsch), the look (Same as Windows, Light, Dark), see <strong>Keyboard shortcuts</strong> (or press <strong>F1</strong>), or send feedback.</p>
+<p><img alt="Settings" src="images/settings.png" /></p>
+<h2>If something goes wrong</h2>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The check is not green</td>
+<td>Make the code darker or the background lighter, make the logo smaller, or shorten the text</td>
+</tr>
+<tr>
+<td>"That doesn't look like a web address"</td>
+<td>Check the spelling, for example <code>yourshop.com</code></td>
+</tr>
+<tr>
+<td>Windows says "Windows protected your PC" when you first open Kodzy</td>
+<td>Click <strong>More info</strong>, then <strong>Run anyway</strong> (the download is not code-signed yet)</td>
+</tr>
+<tr>
+<td>A printed code does not scan</td>
+<td>Print it bigger (at least 2 cm or 1 inch wide) and make sure the paper is not glossy under bright light</td>
+</tr>
+</tbody>
+</table>
+<p>Questions or ideas: koolhippollc@gmail.com.</p></main><footer>Kodzy by KoolHippo LLC. Guides generated from the Markdown files in this folder.</footer></body></html>
